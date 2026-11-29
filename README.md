@@ -1,94 +1,243 @@
-# 32-bit RISC-V Processor Design (RV32I)
+# RISC-V 32-bit Processor (RV32I) with 3-Stage Pipeline
 
-A personal hardware design project focused on designing, implementing, and verifying a 32-bit RISC-V processor using Verilog HDL.
+A 32-bit RISC-V (RV32I) processor designed from scratch in Verilog, verified with self-checking testbenches, supported by a Python assembler, and targeted at the **Tang Nano 20K FPGA** (Gowin GW2AR-18C).
 
-The project aims to develop a functional processor based on the RV32I instruction set architecture, starting with individual hardware modules and gradually integrating them into a complete processor.
+**Status:** in progress. Every finished block below has its own testbench and was pushed only after it passed.
 
-## Project Overview
+---
 
-The processor will be developed from scratch using Verilog HDL.
+## Goals
 
-**Target Architecture:** RISC-V RV32I  
-**Data Width:** 32-bit  
-**HDL:** Verilog  
-**Simulation:** Icarus Verilog  
-**Waveform Analysis:** GTKWave  
-**Synthesis:** Yosys  
-**Target FPGA:** Sipeed Tang Nano 9K
+- Design a complete RV32I processor in Verilog, block by block, with each block verified before integration.
+- Build a single-cycle version first, then extend it to a 3-stage pipeline with forwarding and hazard handling.
+- Write a Python assembler so real programs (Fibonacci, array sum) can run on the processor.
+- Take the design through synthesis and place-and-route, and run it on real hardware with UART output.
 
-## Planned Architecture
+---
 
-The processor will consist of the following modules:
+## Architecture
 
-- Program Counter (PC)
-- Instruction Memory
-- Instruction Decoder
-- Control Unit
-- Register File
-- Arithmetic Logic Unit (ALU)
-- Immediate Generator
-- Data Memory
-- Branch Control Unit
+### Pipeline stages (target design)
+
+| Stage | Name | Blocks |
+|---|---|---|
+| 1 | Fetch | Next-PC logic, Program Counter, Instruction Memory |
+| 2 | Decode | Instruction Decoder, Control Unit, Register File, Immediate Generator |
+| 3 | Execute | ALU, Branch Unit, Data Memory, Writeback |
+
+Two pipeline registers (`IF/ID` and `ID/EX`) separate the stages. A forwarding path sends the writeback result back to the decode stage, and a taken branch flushes both pipeline registers (2-cycle penalty).
+
+```
+   +-----------+   +--------------+   +--------------------------------+
+   |  FETCH    |   |   DECODE     |   |            EXECUTE             |
+   | Next PC   |   | Decoder      |   | ALU -> Data Memory -> Writeback|
+   | PC        |-->| Control Unit |-->| Branch Unit                    |
+   | Instr Mem |   | Register File|   |                                |
+   +-----------+   | Imm Generator|   +--------------------------------+
+        IF/ID      +--------------+        ID/EX         |
+                                                         v
+                                      writeback result -> Register File
+                                      branch decision  -> Next PC (flush)
+```
+
+An architecture diagram will be added to `docs/`.
+
+### Hardware blocks
+
+| Block | File | Status |
+|---|---|---|
+| ALU (10 operations + flags) | `rtl/core/alu.v` | Done |
+| Register File (32 x 32-bit, x0 hardwired to 0) | `rtl/core/register_file.v` | Done |
+| Program Counter (reset and stall) | `rtl/core/program_counter.v` | Done |
+| Immediate Generator (I, S, B, U, J formats) | `rtl/core/immediate_generator.v` | Done |
+| Instruction Decoder | `rtl/core/instruction_decoder.v` | Done |
+| Control Unit | `rtl/core/control_unit.v` | Planned |
+| Instruction Memory | `rtl/core/instruction_memory.v` | Planned |
+| Data Memory | `rtl/core/data_memory.v` | Planned |
+| Branch Unit | `rtl/core/branch_unit.v` | Planned |
+| Next-PC Unit | `rtl/core/next_pc_unit.v` | Planned |
+| Writeback Unit | `rtl/core/writeback_unit.v` | Planned |
+| Top level | `rtl/core/riscv_top.v` | Planned |
+| IF/ID pipeline register | `rtl/core/if_id_register.v` | Planned |
+| ID/EX pipeline register | `rtl/core/id_ex_register.v` | Planned |
+| Forwarding Unit | `rtl/core/forwarding_unit.v` | Planned |
+| Hazard Unit | `rtl/core/hazard_unit.v` | Planned |
+| Pipeline Control | `rtl/core/pipeline_control.v` | Planned |
+
+### Instruction set targeted
+
+| Type | Instructions |
+|---|---|
+| R-type | `add`, `sub`, `and`, `or`, `xor`, `sll`, `srl`, `sra`, `slt`, `sltu` |
+| I-type ALU | `addi` and the other immediate ALU instructions |
+| Load / Store | `lw`, `sw` (byte and half-word access staged in later) |
+| Branch | `beq`, `bne`, `blt`, `bge`, `bltu`, `bgeu` |
+| Jump | `jal`, `jalr` |
+| Upper immediate | `lui`, `auipc` |
+
+The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemented first and the rest are added in stages.
+
+---
+
+## Project Progress
+
+- [x] Understand RV32I architecture — 24/Nov/2026
+- [x] Design and verify ALU — 27/Nov/2026 (22 tests passing)
+- [x] Implement 32-bit Register File — 28/Nov/2026 (40 checks passing)
+- [x] Tang Nano 20K blink test running on the board — 28/Nov/2026
+- [x] Develop Program Counter — 29/Nov/2026 (10 checks passing)
+- [x] Implement Instruction Decoder — 29/Nov/2026
+- [x] Implement Immediate Generator — 29/Nov/2026
+- [ ] Develop Control Unit — Planned
+- [ ] Implement instruction memory and data memory — Planned
+- [ ] Implement Branch Unit, Next-PC Unit and Writeback Unit — Planned
+- [ ] Integrate single-cycle datapath (`riscv_top.v`) — Planned
+- [ ] Write Python assembler — Planned
+- [ ] Develop processor-level testbench (all instruction types) — Planned
+- [ ] Run Fibonacci and array-sum programs in simulation — Planned
+- [ ] UART "hello" test on the Tang Nano 20K — Planned
+- [ ] Single-cycle CPU running on the Tang Nano 20K with UART output — Planned
+- [ ] Add 3-stage pipeline: IF/ID and ID/EX registers — Planned
+- [ ] Add forwarding unit, hazard unit and pipeline control — Planned
+- [ ] Pipelined CPU passes the same programs as the single-cycle CPU — Planned
+- [ ] Synthesis report with Yosys (area and critical path) — Planned
+- [ ] Gowin place-and-route report and bitstream — Planned
+- [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
+- [ ] Final project report and interview practice — Planned
+
+---
 
 ## Development Roadmap
 
-- ✅ Understand RV32I architecture
--	✅ Design and verify ALU
-- ✅ Implement 32-bit Register File
-- ✅ Develop Program Counter
-- [ ] Implement Instruction Decoder
-- [ ] Develop Control Unit
-- [ ] Implement Immediate Generator
-- [ ] Integrate processor datapath
-- [ ] Implement instruction and data memory
-- [ ] Develop processor testbench
-- [ ] Simulate and debug complete processor
-- [ ] Synthesize using Yosys
-- [ ] Deploy on Tang Nano 9K FPGA
+1. **Unit blocks:** each block gets a self-checking testbench and is not connected to the processor until it passes.
+2. **Single-cycle CPU:** integrate all blocks, run programs written with the Python assembler in simulation.
+3. **FPGA bring-up:** run the single-cycle CPU on the Tang Nano 20K, printing results over UART.
+4. **Pipeline:** convert to 3 stages, add forwarding and flush logic, and re-run the same test programs.
+5. **Analysis and documentation:** synthesis and timing reports, waveforms, bug log and final report.
 
-## Development Environment
+Possible future work: interrupts, memory-mapped peripherals, and an RTL-to-GDSII run with an open-source flow.
 
-The project will initially be developed and verified entirely through simulation.
+---
 
-| Tool | Purpose |
+## Verification
+
+- Every block has a self-checking testbench in `testbench/unit/`. The testbench applies inputs, compares every output with the expected value using `===`, and prints `PASS`/`FAIL` with a summary.
+- Input changes are made away from the clock edge to avoid simulation races.
+- A good testbench was confirmed by breaking the design on purpose and checking that the tests fail.
+- Waveforms are saved to `simulation/waveforms/` and viewed in GTKWave.
+
+### Running a simulation
+
+From the repository root (PowerShell):
+
+```
+iverilog -g2012 -Wall -Wno-timescale -o simulation/alu_sim.vvp rtl/core/alu.v testbench/unit/alu_tb.v
+vvp simulation/alu_sim.vvp
+```
+
+The same pattern works for every block, for example:
+
+```
+iverilog -g2012 -Wall -Wno-timescale -o simulation/rf_sim.vvp rtl/core/register_file.v testbench/unit/register_file_tb.v
+vvp simulation/rf_sim.vvp
+
+iverilog -g2012 -Wall -Wno-timescale -o simulation/pc_sim.vvp rtl/core/program_counter.v testbench/unit/program_counter_tb.v
+vvp simulation/pc_sim.vvp
+
+iverilog -g2012 -Wall -Wno-timescale -o simulation/imm_sim.vvp rtl/core/immediate_generator.v testbench/unit/immediate_generator_tb.v
+vvp simulation/imm_sim.vvp
+
+iverilog -g2012 -Wall -Wno-timescale -o simulation/dec_sim.vvp rtl/core/instruction_decoder.v testbench/unit/instruction_decoder_tb.v
+vvp simulation/dec_sim.vvp
+```
+
+A passing run ends with `ALL TESTCASES PASSED`. To view waveforms: `gtkwave simulation/waveforms/<name>.vcd`.
+
+---
+
+## Bug Log
+
+Real bugs found while building the blocks, and how they were fixed:
+
+| Block | Bug | Fix |
+|---|---|---|
+| Register File | Read ports were written inside the clocked `always` block, so read data arrived one cycle late | Made the reads combinational with `assign` |
+| ALU testbench | Expected flag arguments were in a different order from the test table, so 4 tests failed even though the ALU was correct | Matched the task argument order to the table |
+| Program Counter testbench | `wire pc = 0;` added a second driver on `pc`, giving `X` in 7 tests | Removed the initial value so only the design drives the wire |
+| Program Counter testbench | A task input declared without a width held only 1 bit, silently truncating the expected value | Gave the input an explicit `[31:0]` width |
+| Tang Nano 20K bring-up | Place-and-route failed because the default I/O standard (LVCMOS18) conflicted with the board's 3.3 V banks | Set `IO_TYPE=LVCMOS33` and `BANK_VCCIO=3.3` in the constraint file |
+
+---
+
+## Hardware: Tang Nano 20K
+
+| Item | Detail |
 |---|---|
-| VS Code | RTL development |
-| Icarus Verilog | Simulation |
-| GTKWave | Waveform analysis |
-| Yosys | Logic synthesis |
-| Tang Nano 9K | FPGA implementation |
+| FPGA | Gowin GW2AR-LV18QN88C8/I7 |
+| Clock | 27 MHz on-board oscillator (pin 4) |
+| I/O standard | LVCMOS33 (3.3 V banks) |
+| Programming | USB-C, SRAM mode while testing |
+| Output | LEDs, plus UART over the on-board USB debugger |
 
-## Project Structure
+The first on-board test was an LED blink design, built with Gowin IDE and loaded in SRAM mode.
 
-```text
+---
+
+## Repository Structure
+
+```
 riscv-32bit-processor/
-│
+├── constraints/        FPGA pin and timing constraints
+├── docs/               diagrams, reports, waveform screenshots
+├── programs/           assembly test programs
 ├── rtl/
-│   ├── alu.v
-│   ├── register_file.v
-│   ├── program_counter.v
-│   ├── instruction_decoder.v
-│   ├── control_unit.v
-│   ├── immediate_generator.v
-│   └── riscv_top.v
-│
+│   ├── core/           processor blocks (ALU, register file, PC, ...)
+│   ├── fpga/           FPGA wrapper and board-specific files
+│   └── peripherals/    UART and other peripherals
+├── scripts/            helper scripts (assembler, run scripts)
+├── simulation/         simulation outputs (logs, waveforms)
 ├── testbench/
-│   ├── alu_tb.v
-│   ├── register_file_tb.v
-│   └── riscv_top_tb.v
-│
-├── simulation/
-│
-├── constraints/
-│
-├── docs/
-│
+│   ├── unit/           one testbench per block
+│   ├── integration/    processor-level testbench
+│   └── systemverilog/  advanced verification (planned)
+├── verification/       verification plans and notes
+├── LICENSE
 └── README.md
 ```
 
-*The directory structure will evolve as development progresses.*
+---
 
-## Project Objective
+## Development Environment
+
+The project is first developed and verified entirely in simulation, then moved onto the FPGA.
+
+| Tool | Purpose |
+|---|---|
+| Verilog / SystemVerilog | Hardware description |
+| Icarus Verilog | RTL simulation |
+| GTKWave | Waveform debugging |
+| Yosys | Logic synthesis and area/timing reports |
+| Gowin EDA (Education) | Place-and-route, bitstream generation, FPGA programming |
+| Python | Assembler and test helpers |
+| Git and GitHub | Version control |
+| VS Code | Editor |
+
+---
+
+## Getting Started
+
+```
+git clone https://github.com/sriram-N-667/riscv-32bit-processor.git
+cd riscv-32bit-processor
+```
+
+Install Icarus Verilog and GTKWave, then run any of the simulation commands above.
+
+---
+
+## License
+
+See the `LICENSE` file.
 
 The final objective is to implement a functional 32-bit RISC-V processor, verify its instruction execution through simulation, and demonstrate its operation on an FPGA.
 
