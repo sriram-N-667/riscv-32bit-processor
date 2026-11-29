@@ -32,10 +32,10 @@ The processor will consist of the following modules:
 
 ## Development Roadmap
 
-- [ ] Understand RV32I architecture
-- [ ] Design and verify ALU
-- [ ] Implement 32-bit Register File
-- [ ] Develop Program Counter
+- ✅ Understand RV32I architecture
+-	✅ Design and verify ALU
+- ✅ Implement 32-bit Register File
+- ✅ Develop Program Counter
 - [ ] Implement Instruction Decoder
 - [ ] Develop Control Unit
 - [ ] Implement Immediate Generator
