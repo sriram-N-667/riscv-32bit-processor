@@ -56,7 +56,7 @@ An architecture diagram will be added to `docs/`.
 | Data Memory | `rtl/core/data_memory.v` | Planned |
 | Branch Unit | `rtl/core/branch_unit.v` | Planned |
 | Next-PC Unit | `rtl/core/next_pc_unit.v` | Planned |
-| Writeback Unit | `rtl/core/writeback_unit.v` | Planned |
+| Writeback Unit | `rtl/core/writeback_unit.v` | Done |
 | Top level | `rtl/core/riscv_top.v` | Planned |
 | IF/ID pipeline register | `rtl/core/if_id_register.v` | Planned |
 | ID/EX pipeline register | `rtl/core/id_ex_register.v` | Planned |
@@ -88,6 +88,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Develop Program Counter — 29/Nov/2026 (10 checks passing)
 - [x] Implement Instruction Decoder — 29/Nov/2026
 - [x] Implement Immediate Generator — 29/Nov/2026
+- [x] Implement Writeback Unit — 30/Nov/2026 (12 checks passing)
 - [ ] Develop Control Unit — Planned
 - [ ] Implement instruction memory and data memory — Planned
 - [ ] Implement Branch Unit, Next-PC Unit and Writeback Unit — Planned
