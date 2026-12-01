@@ -51,7 +51,7 @@ An architecture diagram will be added to `docs/`.
 | Program Counter (reset and stall) | `rtl/core/program_counter.v` | Done |
 | Immediate Generator (I, S, B, U, J formats) | `rtl/core/immediate_generator.v` | Done |
 | Instruction Decoder | `rtl/core/instruction_decoder.v` | Done |
-| Control Unit | `rtl/core/control_unit.v` | Planned |
+| Control Unit | `rtl/core/control_unit.v` | Done |
 | Instruction Memory | `rtl/core/instruction_memory.v` | Planned |
 | Data Memory | `rtl/core/data_memory.v` | Planned |
 | Branch Unit | `rtl/core/branch_unit.v` | Planned |
@@ -89,7 +89,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Implement Instruction Decoder — 29/Nov/2026
 - [x] Implement Immediate Generator — 29/Nov/2026
 - [x] Implement Writeback Unit — 30/Nov/2026 (12 checks passing)
-- [ ] Develop Control Unit — Planned
+- [x] Develop Control Unit — 1/dec/2026(34 checks passing)
 - [ ] Implement instruction memory and data memory — Planned
 - [ ] Implement Branch Unit, Next-PC Unit and Writeback Unit — Planned
 - [ ] Integrate single-cycle datapath (`riscv_top.v`) — Planned
