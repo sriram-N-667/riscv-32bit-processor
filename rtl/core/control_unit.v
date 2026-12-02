@@ -44,17 +44,7 @@ always@(*) begin
                    end
         7'b0000011:begin reg_write=1;alu_src=1;result_src=2'b01;mem_read=1;end
         7'b0100011:begin alu_src=1;mem_write=1;end
-        7'b1100011:begin branch=1;
-                    case(funct3)
-                        3'b000:alu_control=4'b0001;
-                        3'b001:alu_control=4'b0001;
-                        3'b100:alu_control=4'b1000;
-                        3'b101:alu_control=4'b1000;
-                        3'b110:alu_control=4'b1001;
-                        3'b111:alu_control=4'b1001;
-                        default:alu_control=4'b0000;
-                    endcase
-                    end
+        7'b1100011:branch = 1;
         7'b1101111:begin reg_write=1;result_src=2'b10;jump=1;end
         7'b1100111:begin reg_write=1;alu_src=1;result_src=2'b10;jump=1;jalr=1; end
         default:begin  reg_write=0;alu_src=0;alu_control=0;mem_read=0;mem_write=0;
