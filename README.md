@@ -90,8 +90,8 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Implement Immediate Generator — 29/Nov/2026
 - [x] Implement Writeback Unit — 30/Nov/2026 (12 checks passing)
 - [x] Develop Control Unit — 1/dec/2026(34 checks passing)
-- [ ] Implement instruction memory and data memory — Planned
-- [ ] Implement Branch Unit, Next-PC Unit and Writeback Unit — Planned
+- [x] Implement instruction memory and data memory — 4/12/2026
+- [x] Implement Branch Unit, Next-PC Unit and Writeback Unit — 4/12/2026
 - [ ] Integrate single-cycle datapath (`riscv_top.v`) — Planned
 - [ ] Write Python assembler — Planned
 - [ ] Develop processor-level testbench (all instruction types) — Planned
