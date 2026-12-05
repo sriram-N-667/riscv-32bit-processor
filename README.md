@@ -52,12 +52,12 @@ An architecture diagram will be added to `docs/`.
 | Immediate Generator (I, S, B, U, J formats) | `rtl/core/immediate_generator.v` | Done |
 | Instruction Decoder | `rtl/core/instruction_decoder.v` | Done |
 | Control Unit | `rtl/core/control_unit.v` | Done |
-| Instruction Memory | `rtl/core/instruction_memory.v` | Planned |
-| Data Memory | `rtl/core/data_memory.v` | Planned |
-| Branch Unit | `rtl/core/branch_unit.v` | Planned |
-| Next-PC Unit | `rtl/core/next_pc_unit.v` | Planned |
+| Instruction Memory | `rtl/core/instruction_memory.v` | Done |
+| Data Memory | `rtl/core/data_memory.v` | Done | 
+| Branch Unit | `rtl/core/branch_unit.v` | Done |
+| Next-PC Unit | `rtl/core/next_pc_unit.v` | Don |
 | Writeback Unit | `rtl/core/writeback_unit.v` | Done |
-| Top level | `rtl/core/riscv_top.v` | Planned |
+| Top level | `rtl/core/riscv_top.v` | Done |
 | IF/ID pipeline register | `rtl/core/if_id_register.v` | Planned |
 | ID/EX pipeline register | `rtl/core/id_ex_register.v` | Planned |
 | Forwarding Unit | `rtl/core/forwarding_unit.v` | Planned |
