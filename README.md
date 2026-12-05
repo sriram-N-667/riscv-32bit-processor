@@ -92,7 +92,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Develop Control Unit — 1/dec/2026(34 checks passing)
 - [x] Implement instruction memory and data memory — 4/12/2026
 - [x] Implement Branch Unit, Next-PC Unit and Writeback Unit — 4/12/2026
-- [ ] Integrate single-cycle datapath (`riscv_top.v`) — Planned
+- [x] Integrate single-cycle datapath (`riscv_top.v`) — Planned
 - [ ] Write Python assembler — Planned
 - [ ] Develop processor-level testbench (all instruction types) — Planned
 - [ ] Run Fibonacci and array-sum programs in simulation — Planned
