@@ -92,8 +92,8 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Develop Control Unit — 1/dec/2026(34 checks passing)
 - [x] Implement instruction memory and data memory — 4/12/2026
 - [x] Implement Branch Unit, Next-PC Unit and Writeback Unit — 4/12/2026
-- [x] Integrate single-cycle datapath (`riscv_top.v`) — 6/12/2025
-- [ ] Write Python assembler — Planned
+- [x] Integrate single-cycle datapath (`riscv_top.v`) — 6/12/2026
+- [x] Write Python assembler (`scripts/asm.py`) — 5/12/2026
 - [ ] Develop processor-level testbench (all instruction types) — Planned
 - [ ] Run Fibonacci and array-sum programs in simulation — Planned
 - [ ] UART "hello" test on the Tang Nano 20K — Planned
