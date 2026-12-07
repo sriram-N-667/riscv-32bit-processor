@@ -1,11 +1,10 @@
-module uart_tx(
+module uart_tx #(parameter CLKS_PER_BIT = 234)(
         input        clk, reset,
         input        start,
         input  [7:0] data,
         output       busy,      
         output       tx         
 );
-localparam CLKS_PER_BIT = 234;
 localparam IDLE = 2'd0, START = 2'd1, DATA = 2'd2, STOP = 2'd3;
 reg [1:0]  state;
 reg [7:0] baud_cnt,shift;
@@ -46,10 +45,13 @@ always@(posedge clk)begin
                 tx_reg<=shift[0];
                     if(baud_cnt==CLKS_PER_BIT-1)begin
                         shift<=shift>>1;
-                        if(bit_idx == 7)bit_idx<=0;
-                        else bit_idx=bit_idx+1;
-                        baud_cnt<=0;
-                        state<=STOP;
+                        baud_cnt <= 0;
+                        if (bit_idx == 7) begin
+                            bit_idx <= 0;
+                            state   <= STOP;          
+                        end else begin
+                            bit_idx <= bit_idx + 1; 
+                        end
                     end
                     else begin
                         baud_cnt<=baud_cnt+1;
