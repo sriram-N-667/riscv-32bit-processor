@@ -1,0 +1,16 @@
+# Simulation outputs (rebuilt by iverilog / vvp, never committed)
+*.vvp
+*.vcd
+*.fst
+*.lxt
+/sim
+/a.out
+simulation/waveforms/
+
+# Gowin EDA build output, if a project is ever created inside the repo
+impl/
+*.gprj.user
+
+# Python
+__pycache__/
+*.pyc
