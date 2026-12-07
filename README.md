@@ -96,7 +96,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Write Python assembler (`scripts/asm.py`) — 5/12/2026
 - [ ] Develop processor-level testbench (all instruction types) — Planned
 - [ ] Run Fibonacci and array-sum programs in simulation — Planned
-- [ ] UART "hello" test on the Tang Nano 20K — Planned
+- [x] UART "hello" test on the Tang Nano 20K (`uart_tx.v`, 30-check testbench, `UUUU` received on the PC) — 7/12/2026
 - [ ] Single-cycle CPU running on the Tang Nano 20K with UART output — Planned
 - [ ] Add 3-stage pipeline: IF/ID and ID/EX registers — Planned
 - [ ] Add forwarding unit, hazard unit and pipeline control — Planned
