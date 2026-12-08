@@ -97,7 +97,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [ ] Develop processor-level testbench (all instruction types) — Planned
 - [ ] Run Fibonacci and array-sum programs in simulation — Planned
 - [x] UART "hello" test on the Tang Nano 20K (`uart_tx.v`, 30-check testbench, `UUUU` received on the PC) — 7/12/2026
-- [ ] Single-cycle CPU running on the Tang Nano 20K with UART output — Planned
+- [x] Single-cycle CPU running on the Tang Nano 20K with UART output (`tang_nano_20k_top.v`, prints "Hello RISC-V!") — 8/12/2026
 - [ ] Add 3-stage pipeline: IF/ID and ID/EX registers — Planned
 - [ ] Add forwarding unit, hazard unit and pipeline control — Planned
 - [ ] Pipelined CPU passes the same programs as the single-cycle CPU — Planned

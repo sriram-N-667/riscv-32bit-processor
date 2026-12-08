@@ -3,7 +3,7 @@ module riscv_top_tb;
     reg clk = 0, reset = 1;
     integer pass_count = 0, fail_count = 0;
 
-    riscv_top uut (.clk(clk), .reset(reset));
+    riscv_top uut (.clk(clk), .reset(reset),.stall_in(1'b0),.io_we(),.io_addr(),.io_wdata());
     always #5 clk = ~clk;
 
     task check_reg(input [4:0] r, input [31:0] exp, input [12*8-1:0] name);
