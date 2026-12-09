@@ -58,8 +58,8 @@ An architecture diagram will be added to `docs/`.
 | Next-PC Unit | `rtl/core/next_pc_unit.v` | Don |
 | Writeback Unit | `rtl/core/writeback_unit.v` | Done |
 | Top level | `rtl/core/riscv_top.v` | Done |
-| IF/ID pipeline register | `rtl/core/if_id_register.v` | Planned |
-| ID/EX pipeline register | `rtl/core/id_ex_register.v` | Planned |
+| IF/ID pipeline register (stall, flush to NOP) | `rtl/core/if_id_register.v` | Done |
+| ID/EX pipeline register (15 signals, stall, flush to bubble) | `rtl/core/id_ex_register.v` | Done |
 | Forwarding Unit | `rtl/core/forwarding_unit.v` | Planned |
 | Hazard Unit | `rtl/core/hazard_unit.v` | Planned |
 | Pipeline Control | `rtl/core/pipeline_control.v` | Planned |
@@ -98,7 +98,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [ ] Run Fibonacci and array-sum programs in simulation — Planned
 - [x] UART "hello" test on the Tang Nano 20K (`uart_tx.v`, 30-check testbench, `UUUU` received on the PC) — 7/12/2026
 - [x] Single-cycle CPU running on the Tang Nano 20K with UART output (`tang_nano_20k_top.v`, prints "Hello RISC-V!") — 8/12/2026
-- [ ] Add 3-stage pipeline: IF/ID and ID/EX registers — Planned
+- [x] Add 3-stage pipeline: IF/ID and ID/EX registers (8-check and 12-check testbenches) — 9/12/2026
 - [ ] Add forwarding unit, hazard unit and pipeline control — Planned
 - [ ] Pipelined CPU passes the same programs as the single-cycle CPU — Planned
 - [ ] Synthesis report with Yosys (area and critical path) — Planned
