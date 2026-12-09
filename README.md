@@ -60,8 +60,8 @@ An architecture diagram will be added to `docs/`.
 | Top level | `rtl/core/riscv_top.v` | Done |
 | IF/ID pipeline register (stall, flush to NOP) | `rtl/core/if_id_register.v` | Done |
 | ID/EX pipeline register (15 signals, stall, flush to bubble) | `rtl/core/id_ex_register.v` | Done |
-| Forwarding Unit | `rtl/core/forwarding_unit.v` | Planned |
-| Hazard Unit | `rtl/core/hazard_unit.v` | Planned |
+| Forwarding Unit (EX result to ID, x0 never forwarded) | `rtl/core/forwarding_unit.v` | Done |
+| Hazard Unit (stall, flush, redirect; stall wins) | `rtl/core/hazard_unit.v` | Done |
 | Pipeline Control | `rtl/core/pipeline_control.v` | Planned |
 
 ### Instruction set targeted
