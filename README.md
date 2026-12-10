@@ -80,6 +80,29 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 
 ---
 
+## Single-cycle vs pipeline
+
+Both CPUs use the same blocks and run on the Tang Nano 20K, printing "Hello RISC-V!" over the UART. `testbench/integration/compare_tb.v` runs both on the same programs and checks that every register and data-memory word matches.
+
+| | Single-cycle (`riscv_top.v`) | 3-stage pipeline (`riscv_pipeline.v`) |
+|---|---|---|
+| Fmax (Gowin, GW2AR-18) | 33.33 MHz | 43.0 MHz (+29%) |
+| Logic | 2452 (12%) | 3548 (18%) |
+| Registers | 58 | 1264 |
+| Block RAM | 1 (instruction ROM) | 1 (instruction ROM) |
+
+The register count jumps because the register file is built from flip-flops in the pipelined build (see the Bug Log). The two pipeline registers add about 200 more.
+
+| Program | Single-cycle cycles | Pipeline cycles | Time at each CPU's Fmax |
+|---|---|---|---|
+| `test_program.hex` | 8 | 12 | 0.24 us vs 0.28 us |
+| `fibonacci.s` | 66 | 90 | 1.98 us vs 2.09 us |
+| `hazards.s` | 19 | 27 | 0.57 us vs 0.63 us |
+
+Every taken branch or jump costs the pipeline 2 extra cycles, because branches resolve in EX and the two instructions behind them are flushed. On these branch-heavy programs that penalty outweighs the 29% faster clock. Resolving branches in ID, or adding branch prediction, is the next step to make the pipeline win.
+
+---
+
 ## Project Progress
 
 - [x] Understand RV32I architecture — 24/Nov/2026
@@ -102,8 +125,9 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Add 3-stage pipeline: IF/ID and ID/EX registers (8-check and 12-check testbenches) — 9/12/2026
 - [x] Add forwarding unit, hazard unit and pipeline control (24, 16 and 8-check testbenches) — 10/12/2026
 - [x] Pipelined CPU passes the same programs as the single-cycle CPU (`compare_tb.v`: test_program, Fibonacci, hazards.s) — 10/12/2026
+- [x] Pipelined CPU running on the Tang Nano 20K with UART output (43.0 MHz Fmax vs 33.33 MHz single-cycle) — 10/12/2026
 - [ ] Synthesis report with Yosys (area and critical path) — Planned
-- [ ] Gowin place-and-route report and bitstream — Planned
+- [x] Gowin place-and-route report and bitstream for both CPUs (see Single-cycle vs pipeline) — 10/12/2026
 - [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
 - [ ] Final project report and interview practice — Planned
 
@@ -168,6 +192,7 @@ Real bugs found while building the blocks, and how they were fixed:
 | Program Counter testbench | `wire pc = 0;` added a second driver on `pc`, giving `X` in 7 tests | Removed the initial value so only the design drives the wire |
 | Program Counter testbench | A task input declared without a width held only 1 bit, silently truncating the expected value | Gave the input an explicit `[31:0]` width |
 | Tang Nano 20K bring-up | Place-and-route failed because the default I/O standard (LVCMOS18) conflicted with the board's 3.3 V banks | Set `IO_TYPE=LVCMOS33` and `BANK_VCCIO=3.3` in the constraint file |
+| Pipelined CPU on Gowin | Synthesis hung at "Running inference" because Gowin tried to map the register file to RAM while its read addresses came from the IF/ID register (with reset, stall and flush) | Added `/* synthesis syn_ramstyle = "registers" */` to the register file so it is built from flip-flops |
 
 ---
 
