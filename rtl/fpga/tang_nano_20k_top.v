@@ -17,7 +17,7 @@ module tang_nano_20k_top (
     wire [31:0] io_addr,io_wdata;
     wire uart_store= io_we &&(io_addr ==32'hFFFFFF00);
 
-    riscv_top #(.INIT_FILE("D:/verilog codes/riscv-32bit-processor/programs/hello.hex")) cpu (
+    riscv_pipeline #(.INIT_FILE("D:/verilog codes/riscv-32bit-processor/programs/hello.hex")) cpu (
         .clk(clk),
         .reset(reset),
         .stall_in(uart_store && busy),
