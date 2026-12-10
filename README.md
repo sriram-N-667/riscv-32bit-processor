@@ -17,7 +17,7 @@ A 32-bit RISC-V (RV32I) processor designed from scratch in Verilog, verified wit
 
 ## Architecture
 
-### Pipeline stages (target design)
+### Pipeline stages
 
 | Stage | Name | Blocks |
 |---|---|---|
@@ -57,12 +57,13 @@ An architecture diagram will be added to `docs/`.
 | Branch Unit | `rtl/core/branch_unit.v` | Done |
 | Next-PC Unit | `rtl/core/next_pc_unit.v` | Don |
 | Writeback Unit | `rtl/core/writeback_unit.v` | Done |
-| Top level | `rtl/core/riscv_top.v` | Done |
+| Top level, single-cycle | `rtl/core/riscv_top.v` | Done |
 | IF/ID pipeline register (stall, flush to NOP) | `rtl/core/if_id_register.v` | Done |
 | ID/EX pipeline register (15 signals, stall, flush to bubble) | `rtl/core/id_ex_register.v` | Done |
 | Forwarding Unit (EX result to ID, x0 never forwarded) | `rtl/core/forwarding_unit.v` | Done |
 | Hazard Unit (stall, flush, redirect; stall wins) | `rtl/core/hazard_unit.v` | Done |
 | Pipeline Control (fetch-PC select: pc+4 or EX target) | `rtl/core/pipeline_control.v` | Done |
+| Top level, 3-stage pipeline | `rtl/core/riscv_pipeline.v` | Done |
 
 ### Instruction set targeted
 
@@ -100,7 +101,7 @@ The base set (`add`, `sub`, `addi`, `lw`, `sw`, `beq`, `bne`, `jal`) is implemen
 - [x] Single-cycle CPU running on the Tang Nano 20K with UART output (`tang_nano_20k_top.v`, prints "Hello RISC-V!") — 8/12/2026
 - [x] Add 3-stage pipeline: IF/ID and ID/EX registers (8-check and 12-check testbenches) — 9/12/2026
 - [x] Add forwarding unit, hazard unit and pipeline control (24, 16 and 8-check testbenches) — 10/12/2026
-- [ ] Pipelined CPU passes the same programs as the single-cycle CPU — Planned
+- [x] Pipelined CPU passes the same programs as the single-cycle CPU (`compare_tb.v`: test_program, Fibonacci, hazards.s) — 10/12/2026
 - [ ] Synthesis report with Yosys (area and critical path) — Planned
 - [ ] Gowin place-and-route report and bitstream — Planned
 - [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
