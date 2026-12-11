@@ -22,14 +22,14 @@ wire [1:0]  result_src;
 wire reg_write, alu_src, mem_read, mem_write, branch, jump, jalr;
 wire [31:0] imm, rf_rd1, rf_rd2, id_rs1_data, id_rs2_data;
 wire forward_a, forward_b;
-
+wire [1:0] alu_a_src, ex_alu_a_src;
 wire ex_reg_write, ex_alu_src, ex_mem_read, ex_mem_write, ex_branch, ex_jump, ex_jalr;
 wire [3:0]  ex_alu_control;
 wire [1:0]  ex_result_src;
 wire [2:0]  ex_funct3;
 wire [31:0] ex_pc, ex_rs1_data, ex_rs2_data, ex_imm;
 wire [4:0]  ex_rd;
-wire [31:0] alu_b, alu_result, mem_data, wb_data, ex_target, ex_pc_plus4;
+wire [31:0] alu_a,alu_b, alu_result, mem_data, wb_data, ex_target, ex_pc_plus4;
 wire ex_branch_taken;
 wire ze_fg, ng_fg, ov_fg, ca_fg;
 
@@ -42,7 +42,8 @@ if_id_register u_ifid(.clk(clk),.reset(reset),.stall(stall),.flush(flush),
 
 instruction_decoder u_dec(.instruction(id_instr),.opcode(opcode),.rd(rd),.funct3(funct3),.rs1(rs1),.rs2(rs2),.funct7(funct7));
 control_unit u_ctrl(.opcode(opcode),.funct3(funct3),.funct7(funct7),.reg_write(reg_write),.alu_src(alu_src),.alu_control(alu_control),
-                    .mem_read(mem_read),.mem_write(mem_write),.result_src(result_src),.branch(branch),.jump(jump),.jalr(jalr));
+                    .mem_read(mem_read),.mem_write(mem_write),.result_src(result_src),.branch(branch),.jump(jump),.jalr(jalr),
+                    .alu_a_src(alu_a_src));
 immediate_generator u_imm(.instruction(id_instr),.imm(imm));
 register_file u_rf(.clk(clk),.reg_write(ex_reg_write & ~stall),.rd(ex_rd),.rs1(rs1),.rs2(rs2),.write_data(wb_data),
                    .read_data1(rf_rd1),.read_data2(rf_rd2));
@@ -59,10 +60,13 @@ id_ex_register u_idex(.clk(clk),.reset(reset),.stall(stall),.flush(flush),
     .reg_write_out(ex_reg_write),.alu_src_out(ex_alu_src),.alu_control_out(ex_alu_control),
     .mem_read_out(ex_mem_read),.mem_write_out(ex_mem_write),.result_src_out(ex_result_src),
     .branch_out(ex_branch),.jump_out(ex_jump),.jalr_out(ex_jalr),.funct3_out(ex_funct3),
-    .pc_out(ex_pc),.rs1_data_out(ex_rs1_data),.rs2_data_out(ex_rs2_data),.imm_out(ex_imm),.rd_out(ex_rd));
-
+    .pc_out(ex_pc),.rs1_data_out(ex_rs1_data),.rs2_data_out(ex_rs2_data),.imm_out(ex_imm),.rd_out(ex_rd),
+    .alu_a_src_in(alu_a_src),.alu_a_src_out(ex_alu_a_src));
 assign alu_b = ex_alu_src ? ex_imm : ex_rs2_data;
-alu u_alu(.a(ex_rs1_data),.b(alu_b),.operator(ex_alu_control),.ze_fg(ze_fg),.ng_fg(ng_fg),.ov_fg(ov_fg),.ca_fg(ca_fg),.y(alu_result));
+assign alu_a = (ex_alu_a_src == 2'b01) ? ex_pc :
+               (ex_alu_a_src == 2'b10) ? 32'b0 :
+                                         ex_rs1_data;
+alu u_alu(.a(alu_a),.b(alu_b),.operator(ex_alu_control),.ze_fg(ze_fg),.ng_fg(ng_fg),.ov_fg(ov_fg),.ca_fg(ca_fg),.y(alu_result));
 branch_unit u_br(.rs1_data(ex_rs1_data),.rs2_data(ex_rs2_data),.funct3(ex_funct3),.branch(ex_branch),.branch_taken(ex_branch_taken));
 next_pc_unit u_npc(.pc(ex_pc),.imm(ex_imm),.rs1_data(ex_rs1_data),.branch_taken(ex_branch_taken),.jump(ex_jump),.jalr(ex_jalr),
                    .next_pc(ex_target),.pc_plus4(ex_pc_plus4));
