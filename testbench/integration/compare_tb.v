@@ -48,6 +48,10 @@ module compare_tb;
     compare_pair #(.HEX("programs/fibonacci.hex"),    .NAME("fibonacci"))    p_fib  (.clk(clk),.reset(reset));
     compare_pair #(.HEX("programs/hazards.hex"),      .NAME("hazards"))      p_haz  (.clk(clk),.reset(reset));
     compare_pair #(.HEX("programs/upper.hex"),        .NAME("upper"))        p_up   (.clk(clk),.reset(reset));
+    compare_pair #(.HEX("programs/alu_ops.hex"),      .NAME("alu_ops"))      p_alu  (.clk(clk),.reset(reset));
+    compare_pair #(.HEX("programs/branches.hex"),     .NAME("branches"))     p_br   (.clk(clk),.reset(reset));
+    compare_pair #(.HEX("programs/jumps.hex"),        .NAME("jumps"))        p_jmp  (.clk(clk),.reset(reset));
+    compare_pair #(.HEX("programs/array_sum.hex"),    .NAME("array_sum"))    p_arr  (.clk(clk),.reset(reset));
 
     initial begin
         repeat (2) @(negedge clk);
@@ -62,8 +66,12 @@ module compare_tb;
         p_fib.report;
         p_haz.report;
         p_up.report;
+        p_alu.report;
+        p_br.report;
+        p_jmp.report;
+        p_arr.report;
         $display("=====================================");
-        if (p_test.ok && p_fib.ok && p_haz.ok && p_up.ok) $display("ALL PROGRAMS MATCH");
+        if (p_test.ok && p_fib.ok && p_haz.ok && p_up.ok && p_alu.ok && p_br.ok && p_jmp.ok && p_arr.ok) $display("ALL PROGRAMS MATCH");
         else                                   $display("MISMATCH FOUND");
         $display("cycles = clock cycles until the halt loop runs; -1 = never halted");
         $finish;

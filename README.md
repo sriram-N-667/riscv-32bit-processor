@@ -120,13 +120,13 @@ Every taken branch or jump costs the pipeline 2 extra cycles, because branches r
 - [x] Implement Branch Unit, Next-PC Unit and Writeback Unit — 4/12/2026
 - [x] Integrate single-cycle datapath (`riscv_top.v`) — 6/12/2026
 - [x] Write Python assembler (`scripts/asm.py`) — 5/12/2026
-- [ ] Develop processor-level testbench (all instruction types) — Planned
-- [ ] Run Fibonacci and array-sum programs in simulation — Planned
+- [x] Processor-level test programs for all instruction types, each with hand-worked expected values, run on both CPUs in `compare_tb.v` (`alu_ops.s`, `branches.s`, `jumps.s`, `array_sum.s`, `upper.s`, `hazards.s`) — 11/12/2026
+- [x] Run Fibonacci and array-sum programs in simulation (array sum = 126 over 8 words, both CPUs) — 11/12/2026
 - [x] UART "hello" test on the Tang Nano 20K (`uart_tx.v`, 30-check testbench, `UUUU` received on the PC) — 7/12/2026
 - [x] Single-cycle CPU running on the Tang Nano 20K with UART output (`tang_nano_20k_top.v`, prints "Hello RISC-V!") — 8/12/2026
 - [x] Add 3-stage pipeline: IF/ID and ID/EX registers (8-check and 12-check testbenches) — 9/12/2026
 - [x] Add forwarding unit, hazard unit and pipeline control (24, 16 and 8-check testbenches) — 10/12/2026
-- [x] Pipelined CPU passes the same programs as the single-cycle CPU (`compare_tb.v`: test_program, Fibonacci, hazards.s, upper.s) — 10/12/2026
+- [x] Pipelined CPU passes the same programs as the single-cycle CPU (`compare_tb.v`: 8 programs) — 10/12/2026
 - [x] Pipelined CPU running on the Tang Nano 20K with UART output — 10/12/2026
 - [x] LUI and AUIPC in both CPUs (ALU input-A mux; `upper.s`, 10 checks, added to `compare_tb.v`) — 11/12/2026
 - [x] Synthesis report with Gowin: area, Fmax and critical path for both CPUs (`docs/synthesis_report.md`) — 11/12/2026
