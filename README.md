@@ -86,21 +86,22 @@ Both CPUs use the same blocks and run on the Tang Nano 20K, printing "Hello RISC
 
 | | Single-cycle (`riscv_top.v`) | 3-stage pipeline (`riscv_pipeline.v`) |
 |---|---|---|
-| Fmax (Gowin, GW2AR-18) | 33.33 MHz | 43.0 MHz (+29%) |
-| Logic | 2452 (12%) | 3548 (18%) |
-| Registers | 58 | 1264 |
+| Fmax (Gowin, GW2AR-18) | 32.77 MHz | 39.97 MHz (+22%) |
+| Critical path | instruction memory → register file (30.5 ns) | ID/EX → forwarding loop → ID/EX (25.0 ns) |
+| Logic | 3382 (17%) | 3611 (18%) |
+| Registers | 1050 | 1266 |
 | Block RAM | 1 (instruction ROM) | 1 (instruction ROM) |
 
-The register count jumps because the register file is built from flip-flops in the pipelined build (see the Bug Log). The two pipeline registers add about 200 more.
+Both builds use the same RTL, with the register file built from flip-flops (about 1024 of the registers; see the Bug Log). The two pipeline registers add 216 more. Full details, including the critical paths, are in [`docs/synthesis_report.md`](docs/synthesis_report.md).
 
 | Program | Single-cycle cycles | Pipeline cycles | Time at each CPU's Fmax |
 |---|---|---|---|
-| `test_program.hex` | 8 | 12 | 0.24 us vs 0.28 us |
-| `fibonacci.s` | 66 | 90 | 1.98 us vs 2.09 us |
-| `hazards.s` | 19 | 27 | 0.57 us vs 0.63 us |
-| `upper.s` | 12 | 14 | 0.36 us vs 0.33 us |
+| `test_program.hex` | 8 | 12 | 0.24 us vs 0.30 us |
+| `fibonacci.s` | 66 | 90 | 2.01 us vs 2.25 us |
+| `hazards.s` | 19 | 27 | 0.58 us vs 0.68 us |
+| `upper.s` | 12 | 14 | 0.37 us vs 0.35 us |
 
-Every taken branch or jump costs the pipeline 2 extra cycles, because branches resolve in EX and the two instructions behind them are flushed. On the branch-heavy programs that penalty outweighs the 29% faster clock; on `upper.s`, which has only one taken jump, the faster clock wins. Resolving branches in ID, or adding branch prediction, is the next step to make the pipeline win.
+Every taken branch or jump costs the pipeline 2 extra cycles, because branches resolve in EX and the two instructions behind them are flushed. On the branch-heavy programs that penalty outweighs the 22% faster clock; on `upper.s`, which has only one taken jump, the faster clock wins. Resolving branches in ID, or adding branch prediction, is the next step to make the pipeline win.
 
 ---
 
@@ -126,9 +127,9 @@ Every taken branch or jump costs the pipeline 2 extra cycles, because branches r
 - [x] Add 3-stage pipeline: IF/ID and ID/EX registers (8-check and 12-check testbenches) — 9/12/2026
 - [x] Add forwarding unit, hazard unit and pipeline control (24, 16 and 8-check testbenches) — 10/12/2026
 - [x] Pipelined CPU passes the same programs as the single-cycle CPU (`compare_tb.v`: test_program, Fibonacci, hazards.s, upper.s) — 10/12/2026
-- [x] Pipelined CPU running on the Tang Nano 20K with UART output (43.0 MHz Fmax vs 33.33 MHz single-cycle) — 10/12/2026
+- [x] Pipelined CPU running on the Tang Nano 20K with UART output — 10/12/2026
 - [x] LUI and AUIPC in both CPUs (ALU input-A mux; `upper.s`, 10 checks, added to `compare_tb.v`) — 11/12/2026
-- [ ] Synthesis report with Yosys (area and critical path) — Planned
+- [x] Synthesis report with Gowin: area, Fmax and critical path for both CPUs (`docs/synthesis_report.md`) — 11/12/2026
 - [x] Gowin place-and-route report and bitstream for both CPUs (see Single-cycle vs pipeline) — 10/12/2026
 - [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
 - [ ] Final project report and interview practice — Planned
@@ -245,8 +246,7 @@ The project is first developed and verified entirely in simulation, then moved o
 | Verilog / SystemVerilog | Hardware description |
 | Icarus Verilog | RTL simulation |
 | GTKWave | Waveform debugging |
-| Yosys | Logic synthesis and area/timing reports |
-| Gowin EDA (Education) | Place-and-route, bitstream generation, FPGA programming |
+| Gowin EDA (Education) | Synthesis, place-and-route, area and timing reports, bitstream generation, FPGA programming |
 | Python | Assembler and test helpers |
 | Git and GitHub | Version control |
 | VS Code | Editor |
