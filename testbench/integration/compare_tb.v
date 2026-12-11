@@ -47,6 +47,7 @@ module compare_tb;
     compare_pair #(.HEX("programs/test_program.hex"), .NAME("test_program")) p_test (.clk(clk),.reset(reset));
     compare_pair #(.HEX("programs/fibonacci.hex"),    .NAME("fibonacci"))    p_fib  (.clk(clk),.reset(reset));
     compare_pair #(.HEX("programs/hazards.hex"),      .NAME("hazards"))      p_haz  (.clk(clk),.reset(reset));
+    compare_pair #(.HEX("programs/upper.hex"),        .NAME("upper"))        p_up   (.clk(clk),.reset(reset));
 
     initial begin
         repeat (2) @(negedge clk);
@@ -60,8 +61,9 @@ module compare_tb;
         p_test.report;
         p_fib.report;
         p_haz.report;
+        p_up.report;
         $display("=====================================");
-        if (p_test.ok && p_fib.ok && p_haz.ok) $display("ALL PROGRAMS MATCH");
+        if (p_test.ok && p_fib.ok && p_haz.ok && p_up.ok) $display("ALL PROGRAMS MATCH");
         else                                   $display("MISMATCH FOUND");
         $display("cycles = clock cycles until the halt loop runs; -1 = never halted");
         $finish;

@@ -8,12 +8,13 @@ module control_unit(
     output reg mem_read,
     output reg mem_write,
     output reg [1:0] result_src,
-    output reg branch,jump,jalr
+    output reg branch,jump,jalr,
+    output reg [1:0] alu_a_src
 );
 
 always@(*) begin
   reg_write=0;alu_src=0;alu_control=0;mem_read=0;mem_write=0;
-  result_src=0;branch=0;jump=0;jalr=0;
+  result_src=0;branch=0;jump=0;jalr=0;alu_a_src=0;
 
     case(opcode)
         7'b0110011:begin reg_write=1; 
@@ -43,6 +44,8 @@ always@(*) begin
                     endcase
                    end
         7'b0000011:begin reg_write=1;alu_src=1;result_src=2'b01;mem_read=1;end
+        7'b0110111:begin reg_write=1; alu_src=1; alu_a_src=2'b10;end
+        7'b0010111:begin reg_write=1; alu_src=1; alu_a_src=2'b01;end
         7'b0100011:begin alu_src=1;mem_write=1;end
         7'b1100011:branch = 1;
         7'b1101111:begin reg_write=1;result_src=2'b10;jump=1;end
