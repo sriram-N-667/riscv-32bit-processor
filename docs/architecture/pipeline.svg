@@ -128,7 +128,7 @@
 <path d="M499,345 L499,198" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
 <text x="505" y="300" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">opcode, funct3/7</text>
 <path d="M564,169 L836,169" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
-<text x="690" y="163" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">16 control signals</text>
+<text x="640" y="163" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">10 control signals + funct3</text>
 <rect x="604" y="300" width="132" height="150" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
 <text x="670.0" y="373.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">Register file</text>
 <text x="670.0" y="389.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">register_file</text>
