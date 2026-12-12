@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RV32I program viewer: single-cycle vs 3-stage pipeline</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --line: #e2e5ea;
+    --text: #1b2230;
+    --muted: #697282;
+    --faint: #9aa1ad;
+    --sc: #6a4bc4;
+    --sc-soft: #efeafc;
+    --if: #2c6bd9;
+    --if-soft: #e7effc;
+    --id: #b57a0c;
+    --id-soft: #fbf1dc;
+    --ex: #18925a;
+    --ex-soft: #e2f4ea;
+    --fw: #c0367f;
+    --fw-soft: #fbe8f2;
+    --flush: #d03f3f;
+    --flush-soft: #fce9e9;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+  button, select { font: inherit; color: inherit; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 12px 20px 10px;
+  }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 450; }
+  .spacer { flex: 1; }
+  select {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    font-weight: 600;
+  }
+  .controls { display: flex; gap: 4px; }
+  .controls button {
+    min-width: 36px; height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+  }
+  .controls button:hover { background: var(--bg); }
+  .controls button.primary { background: var(--text); color: #fff; border-color: var(--text); min-width: 74px; }
+  .cycle-read { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 150px; }
+  .cycle-read small { color: var(--muted); font-weight: 450; }
+  input[type=range] { flex: 1; min-width: 220px; accent-color: var(--text); }
+
+  .progress { display: grid; grid-template-columns: 96px 1fr 190px; gap: 4px 10px; align-items: center; margin-top: 10px; font-size: 12px; }
+  .track { position: relative; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+  .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+  .track .run { position: absolute; top: 0; bottom: 0; border-radius: 5px; opacity: 0.25; }
+  .track .now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
+
+  main { padding: 16px 20px 28px; display: grid; gap: 16px; grid-template-columns: minmax(360px, 1.05fr) minmax(430px, 1.35fr) minmax(270px, 0.8fr); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  .panel > h2 {
+    margin: 0; padding: 10px 14px; font-size: 12px; font-weight: 650; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel > h2 .tag { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .wide { grid-column: 1 / -1; }
+
+  details.about { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  details.about summary { cursor: pointer; font-weight: 600; }
+  details.about summary span { font-weight: 450; color: var(--muted); }
+  details.about pre { margin: 10px 0 2px; font: 12.5px/1.5 var(--mono); color: #39414f; white-space: pre-wrap; }
+
+  /* listing */
+  .listing { max-height: 640px; overflow: auto; }
+  .listing table { width: 100%; border-collapse: collapse; font: 12.5px/1.35 var(--mono); }
+  .listing td { padding: 4px 8px; border-bottom: 1px solid #f0f1f4; vertical-align: top; white-space: nowrap; }
+  .listing td.addr { color: var(--faint); width: 1%; }
+  .listing td.marks { width: 1%; padding-right: 2px; }
+  .listing td.code { width: 1%; padding-right: 14px; }
+  .listing td.note { color: var(--muted); font-family: var(--sans); font-size: 12px; white-space: normal; min-width: 120px; }
+  .listing tr.at-ex td { background: var(--ex-soft); }
+  .listing tr.at-sc td.code { box-shadow: inset 3px 0 0 var(--sc); }
+  .pill {
+    display: inline-block; min-width: 24px; padding: 0 5px; margin-right: 3px; border-radius: 4px;
+    font: 600 10.5px/17px var(--sans); text-align: center; color: #fff;
+  }
+  .pill.SC { background: var(--sc); }
+  .pill.IF { background: var(--if); }
+  .pill.ID { background: var(--id); }
+  .pill.EX { background: var(--ex); }
+  .pill.ghost { background: transparent; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 8px 14px; border-top: 1px solid var(--line); }
+
+  /* CPU cards */
+  .cpu { padding: 14px; }
+  .cpu-col { display: grid; gap: 16px; align-content: start; }
+  .status { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .status b { color: var(--text); }
+  .stage {
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0;
+    background: var(--panel); position: relative;
+  }
+  .stage .lab { font: 650 11px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
+  .stage .lab .what { color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .stage .ins { font: 600 13px/1.3 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage .pc { font: 11.5px var(--mono); color: var(--faint); margin-top: 2px; }
+  .stage.SC { border-color: var(--sc); background: var(--sc-soft); }
+  .stage.SC .lab { color: var(--sc); }
+  .stage.IF { border-color: var(--if); background: var(--if-soft); }
+  .stage.IF .lab { color: var(--if); }
+  .stage.ID { border-color: var(--id); background: var(--id-soft); }
+  .stage.ID .lab { color: var(--id); }
+  .stage.EX { border-color: var(--ex); background: var(--ex-soft); }
+  .stage.EX .lab { color: var(--ex); }
+  .stage.bubble { border-style: dashed; border-color: #c8ccd4; background: repeating-linear-gradient(135deg, #fafbfc 0 6px, #f1f3f6 6px 12px); }
+  .stage.bubble .ins { color: var(--faint); font-family: var(--sans); font-weight: 500; }
+  .stage .badge {
+    margin-left: auto; font: 650 10px/16px var(--sans); text-transform: none; letter-spacing: 0;
+    color: var(--flush); background: var(--flush-soft); border: 1px solid var(--flush); border-radius: 4px; padding: 0 5px;
+  }
+  .stage.killed .what { display: none; }
+  .stage.killed .ins { text-decoration: line-through; text-decoration-color: var(--flush); }
+  .stage.halt { border-color: var(--text); background: var(--bg); }
+  .pipe { display: grid; grid-template-columns: 1fr 18px 1fr 18px 1fr; align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 16px; }
+  .effects { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .effects li { font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+  .effects li .k {
+    flex: none; font: 650 10.5px/17px var(--sans); text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 0 6px; border-radius: 4px; background: var(--bg); color: var(--muted);
+  }
+  .effects li .k.w { background: var(--ex-soft); color: var(--ex); }
+  .effects li .k.m { background: var(--if-soft); color: var(--if); }
+  .effects li .k.b { background: var(--id-soft); color: var(--id); }
+  .effects li .k.f { background: var(--fw-soft); color: var(--fw); }
+  .effects li .k.x { background: var(--flush-soft); color: var(--flush); }
+  .effects li .k.h { background: var(--text); color: #fff; }
+  .explain { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+  .explain.fw { background: var(--fw-soft); border-left: 3px solid var(--fw); }
+  .explain.flush { background: var(--flush-soft); border-left: 3px solid var(--flush); }
+  .explain.bub { background: var(--bg); border-left: 3px solid var(--faint); }
+  .explain + .explain { margin-top: 8px; }
+  .explain b { font-weight: 650; }
+
+  /* registers */
+  .regs { max-height: 560px; overflow: auto; }
+  .regs table { width: 100%; border-collapse: collapse; font: 12.5px/1.3 var(--mono); }
+  .regs th { position: sticky; top: 0; background: var(--panel); text-align: left; font: 600 11px var(--sans); color: var(--muted); padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .regs td { padding: 4px 10px; border-bottom: 1px solid #f0f1f4; white-space: nowrap; }
+  .regs td.r { color: var(--muted); }
+  .regs td.r small { color: var(--faint); font-family: var(--sans); }
+  .regs td small.dec { display: block; color: var(--faint); font-size: 11px; }
+  .regs td.just-sc { background: var(--sc-soft); box-shadow: inset 2px 0 0 var(--sc); }
+  .regs td.just-pl { background: var(--ex-soft); box-shadow: inset 2px 0 0 var(--ex); }
+  .regs td.zero { color: var(--faint); }
+  .match { margin: 10px 12px 12px; padding: 9px 11px; border-radius: 8px; font-size: 13px; background: var(--ex-soft); color: #0f6b40; border: 1px solid #b9e2cb; }
+  .match.wait { background: var(--bg); color: var(--muted); border-color: var(--line); }
+  .mem table { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); }
+  .mem td, .mem th { padding: 4px 10px; border-bottom: 1px solid #f0f1f4; text-align: left; }
+  .mem th { font: 600 11px var(--sans); color: var(--muted); }
+  .mem .empty { padding: 10px 12px; color: var(--faint); font-size: 12.5px; }
+
+  /* pipeline diagram */
+  .diagram-wrap { overflow: auto; max-height: 430px; }
+  table.diagram { border-collapse: separate; border-spacing: 0; font: 11px var(--mono); }
+  table.diagram th, table.diagram td { height: 22px; min-width: 26px; text-align: center; border-right: 1px solid #f0f1f4; border-bottom: 1px solid #f0f1f4; padding: 0; }
+  table.diagram thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; color: var(--faint); font-weight: 500; cursor: pointer; }
+  table.diagram thead th:hover { color: var(--text); }
+  table.diagram .rowlab { position: sticky; left: 0; background: var(--panel); z-index: 1; text-align: left; padding: 0 12px 0 10px; white-space: nowrap; color: #39414f; min-width: 250px; border-right: 1px solid var(--line); }
+  table.diagram thead .rowlab { z-index: 3; }
+  table.diagram .rowlab .a { color: var(--faint); margin-right: 8px; }
+  table.diagram td.s { color: #fff; font: 650 10px var(--sans); cursor: pointer; }
+  table.diagram td.s.IF { background: var(--if); }
+  table.diagram td.s.ID { background: var(--id); }
+  table.diagram td.s.EX { background: var(--ex); }
+  table.diagram td.s.dead { background: repeating-linear-gradient(135deg, #f3c9c9 0 4px, #fbe6e6 4px 8px); color: var(--flush); }
+  table.diagram tr.killed .rowlab { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--flush); }
+  table.diagram .cur { box-shadow: inset 0 0 0 9999px rgba(27, 34, 48, 0.07); }
+  table.diagram thead th.cur { color: #fff; background: var(--text); box-shadow: none; }
+  table.diagram tr.ex-now .rowlab { background: var(--ex-soft); font-weight: 650; }
+  .diag-note { padding: 8px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); }
+
+  @media (max-width: 1250px) {
+    main { grid-template-columns: 1fr 1fr; }
+    .regs-col { grid-column: 1 / -1; }
+  }
+  @media (max-width: 820px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .boardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; }
+  .boardbar button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+  .boardbar button:hover:not(:disabled) { background: var(--bg); }
+  .boardbar button:disabled { opacity: 0.45; cursor: default; }
+  .boardbar button.connect { background: #c2410c; border-color: #c2410c; color: #fff; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; height: 28px; }
+  .seg button.on { background: var(--text); color: #fff; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c8ccd4; flex: none; }
+  .dot.live { background: #e0442e; box-shadow: 0 0 0 3px rgba(224, 68, 46, 0.18); }
+  .dot.ok { background: var(--ex); }
+  .uart-text { font-family: var(--mono); color: var(--text); background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+  .explain.ok { background: var(--ex-soft); border-left: 3px solid var(--ex); }
+  .explain.bad { background: var(--flush-soft); border-left: 3px solid var(--flush); }
+  .src-badge { font: 650 10.5px/18px var(--sans); padding: 0 7px; border-radius: 9px; text-transform: none; letter-spacing: 0; }
+  .src-badge.sim { background: var(--bg); color: var(--muted); }
+  .src-badge.board { background: #fde7e2; color: #c2410c; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>RV32I program viewer <span>single-cycle vs 3-stage pipeline, cycle by cycle</span></h1>
+    <div class="spacer"></div>
+    <select id="prog" aria-label="Program"></select>
+  </div>
+  <div class="bar" style="margin-top:10px">
+    <div class="controls">
+      <button id="first" title="First cycle (Home)">⏮</button>
+      <button id="prev" title="Previous cycle (←)">◀</button>
+      <button id="play" class="primary" title="Play / pause (Space)">▶ Play</button>
+      <button id="next" title="Next cycle (→)">▶</button>
+      <button id="last" title="Last cycle (End)">⏭</button>
+    </div>
+    <select id="speed" aria-label="Speed">
+      <option value="1000">1 cycle/s</option>
+      <option value="500" selected>2 cycles/s</option>
+      <option value="250">4 cycles/s</option>
+      <option value="100">10 cycles/s</option>
+    </select>
+    <input type="range" id="slider" min="1" value="1" aria-label="Cycle">
+    <div class="cycle-read" id="cycleRead"></div>
+  </div>
+  <div class="boardbar">
+    <span class="chip"><span class="dot" id="liveDot"></span><b>Pipeline data:</b></span>
+    <span class="seg"><button id="srcSim" class="on">Simulation</button><button id="srcBoard" disabled>Tang Nano board</button></span>
+    <button id="connect" class="connect">Connect board</button>
+    <button id="bReset" disabled title="Reset the CPU on the board and record from cycle 1 (R)">Reset board</button>
+    <button id="bHalt" disabled title="Step the board until the program halts">Run to halt</button>
+    <button id="bFree" disabled title="Let the board run freely again (G)">Let it run</button>
+    <button id="bDisc" disabled>Disconnect</button>
+    <span class="chip" id="boardStatus">Live mode reads the real pipeline over the board's USB UART (Chrome or Edge).</span>
+  </div>
+  <div class="progress">
+    <span style="color:var(--sc);font-weight:600">Single-cycle</span>
+    <div class="track"><div class="run" id="scRun" style="background:var(--sc)"></div><div class="fill" id="scFill" style="background:var(--sc)"></div><div class="now" id="scNow"></div></div>
+    <span id="scText" class="muted"></span>
+    <span style="color:var(--ex);font-weight:600">Pipeline</span>
+    <div class="track"><div class="run" id="plRun" style="background:var(--ex)"></div><div class="fill" id="plFill" style="background:var(--ex)"></div><div class="now" id="plNow"></div></div>
+    <span id="plText" class="muted"></span>
+  </div>
+</header>
+
+<main>
+  <details class="about" id="about"><summary>About this program <span id="aboutLine"></span></summary><pre id="aboutText"></pre></details>
+
+  <section class="panel">
+    <h2>Program <span class="tag mono" id="listCount"></span></h2>
+    <div class="listing" id="listing"></div>
+    <div class="legend">
+      <span><span class="pill SC">SC</span>single-cycle</span>
+      <span><span class="pill IF">IF</span>fetch</span>
+      <span><span class="pill ID">ID</span>decode</span>
+      <span><span class="pill EX">EX</span>execute</span>
+    </div>
+  </section>
+
+  <div class="cpu-col">
+    <section class="panel">
+      <h2>Single-cycle CPU <span class="src-badge sim">simulation</span><span class="tag">one instruction per cycle, fetch to writeback</span></h2>
+      <div class="cpu" id="scCard"></div>
+    </section>
+    <section class="panel">
+      <h2>3-stage pipeline <span class="src-badge sim" id="plSrc">simulation</span><span class="tag">up to three instructions at once</span></h2>
+      <div class="cpu" id="plCard"></div>
+    </section>
+  </div>
+
+  <div class="cpu-col regs-col">
+    <section class="panel">
+      <h2>Registers <span class="tag">after this cycle</span></h2>
+      <div class="regs" id="regs"></div>
+      <div id="match"></div>
+    </section>
+    <section class="panel">
+      <h2>Data memory <span class="tag">words written so far</span></h2>
+      <div class="mem" id="mem"></div>
+    </section>
+  </div>
+
+  <section class="panel wide">
+    <h2>Pipeline diagram <span class="tag">each row is one fetched instruction; click a cycle to jump to it</span></h2>
+    <div class="diagram-wrap" id="diagramWrap"></div>
+    <div class="diag-note">
+      Read a row left to right to follow one instruction through
+      <span class="pill IF">IF</span><span class="pill ID">ID</span><span class="pill EX">EX</span>.
+      Hatched red cells are instructions fetched after a taken branch or jump and then discarded:
+      that is the 2-cycle branch penalty. Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play, <kbd>Home</kbd> <kbd>End</kbd>.
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = [{"name":"alu_ops","header":["alu_ops.s - every R-type and I-type ALU instruction once","Operands: x1 = 13 (0x0000000D), x2 = -6 (0xFFFFFFFA), x3 = 3","","Expected after halt (worked out by hand):","  x4  = 0x00000007   add   13 + -6","  x5  = 0x00000013   sub   13 - -6 = 19","  x6  = 0x00000008   and   ...1101 & ...1010","  x7  = 0xFFFFFFFF   or    ...1101 | ...1010","  x8  = 0xFFFFFFF7   xor   ...1101 ^ ...1010","  x9  = 0x00000068   sll   13 << 3 = 104","  x10 = 0x1FFFFFFF   srl   0xFFFFFFFA >> 3, zeros shifted in","  x11 = 0xFFFFFFFF   sra   -6 >> 3, sign shifted in = -1","  x12 = 0x00000001   slt   -6 < 13 signed","  x13 = 0x00000000   sltu  0xFFFFFFFA < 13 unsigned is false","  x14 = 0xFFFFFFF9   addi  13 + -20 = -7","  x15 = 0x0000000A   andi  -6 & 0xF","  x16 = 0x0000003D   ori   13 | 0x30","  x17 = 0xFFFFFFF2   xori  13 ^ -1 = ~13","  x18 = 0xD0000000   slli  13 << 28","  x19 = 0x0000000F   srli  0xFFFFFFFA >> 28","  x20 = 0xFFFFFFFD   srai  -6 >> 1 = -3","  x21 = 0x00000001   slti  -6 < -5","  x22 = 0x00000001   sltiu 13 < 14","  mem[0] = 0x00000013  (x5 stored)"],"listing":[{"pc":0,"word":"00D00093","code":"addi  x1, x0, 13","note":""},{"pc":4,"word":"FFA00113","code":"addi  x2, x0, -6","note":""},{"pc":8,"word":"00300193","code":"addi  x3, x0, 3","note":""},{"pc":12,"word":"00208233","code":"add   x4, x1, x2","note":""},{"pc":16,"word":"402082B3","code":"sub   x5, x1, x2","note":""},{"pc":20,"word":"0020F333","code":"and   x6, x1, x2","note":""},{"pc":24,"word":"0020E3B3","code":"or    x7, x1, x2","note":""},{"pc":28,"word":"0020C433","code":"xor   x8, x1, x2","note":""},{"pc":32,"word":"003094B3","code":"sll   x9, x1, x3","note":""},{"pc":36,"word":"00315533","code":"srl   x10, x2, x3","note":""},{"pc":40,"word":"403155B3","code":"sra   x11, x2, x3","note":""},{"pc":44,"word":"00112633","code":"slt   x12, x2, x1","note":""},{"pc":48,"word":"001136B3","code":"sltu  x13, x2, x1","note":""},{"pc":52,"word":"FEC08713","code":"addi  x14, x1, -20","note":""},{"pc":56,"word":"00F17793","code":"andi  x15, x2, 0xF","note":""},{"pc":60,"word":"0300E813","code":"ori   x16, x1, 0x30","note":""},{"pc":64,"word":"FFF0C893","code":"xori  x17, x1, -1","note":""},{"pc":68,"word":"01C09913","code":"slli  x18, x1, 28","note":""},{"pc":72,"word":"01C15993","code":"srli  x19, x2, 28","note":""},{"pc":76,"word":"40115A13","code":"srai  x20, x2, 1","note":""},{"pc":80,"word":"FFB12A93","code":"slti  x21, x2, -5","note":""},{"pc":84,"word":"00E0BB13","code":"sltiu x22, x1, 14","note":""},{"pc":88,"word":"00502023","code":"sw    x5, 0(x0)","note":""},{"pc":92,"word":"0000006F","code":"halt:   j     halt","note":""}],"sc":[{"pc":0,"w":[1,13]},{"pc":4,"w":[2,4294967290]},{"pc":8,"w":[3,3]},{"pc":12,"w":[4,7]},{"pc":16,"w":[5,19]},{"pc":20,"w":[6,8]},{"pc":24,"w":[7,4294967295]},{"pc":28,"w":[8,4294967287]},{"pc":32,"w":[9,104]},{"pc":36,"w":[10,536870911]},{"pc":40,"w":[11,4294967295]},{"pc":44,"w":[12,1]},{"pc":48,"w":[13,0]},{"pc":52,"w":[14,4294967289]},{"pc":56,"w":[15,10]},{"pc":60,"w":[16,61]},{"pc":64,"w":[17,4294967282]},{"pc":68,"w":[18,3489660928]},{"pc":72,"w":[19,15]},{"pc":76,"w":[20,4294967293]},{"pc":80,"w":[21,1]},{"pc":84,"w":[22,1]},{"pc":88,"m":[0,19,0]},{"pc":92,"t":92}],"plraw":[[0,13631635,0,0,0,0,0,0,0,0,0,4],[4,4288676115,0,0,8,0,0,13,0,0,0,4],[8,3146131,4,0,8,1,0,26,13,13,0,4],[12,2130483,8,4,8,2,0,3,4294967290,4294967290,0,8],[16,1075872435,12,8,8,3,1,2,3,3,0,12],[20,2159411,16,12,8,4,1,2,7,7,4294967290,16],[24,2155443,20,16,8,5,1,2,19,19,4294967290,20],[28,2147379,24,20,8,6,1,2,8,8,4294967290,24],[32,3183795,28,24,8,7,1,2,4294967295,4294967295,4294967290,28],[36,3233075,32,28,8,8,1,3,4294967287,4294967287,4294967290,32],[40,1076975027,36,32,8,9,2,3,104,104,3,36],[44,1123891,40,36,8,10,2,3,536870911,536870911,3,40],[48,1128115,44,40,8,11,2,1,4294967295,4294967295,3,44],[52,4274030355,48,44,8,12,2,1,1,1,13,48],[56,15824787,52,48,8,13,1,12,0,0,13,52],[60,50391059,56,52,8,14,2,15,4294967289,4294967289,1,56],[64,4293970067,60,56,8,15,1,16,10,10,0,60],[68,29399315,64,60,8,16,1,31,61,61,0,64],[72,29448595,68,64,8,17,1,28,4294967282,4294967282,0,68],[76,1074878995,72,68,8,18,2,28,3489660928,3489660928,0,72],[80,4289800851,76,72,8,19,2,1,15,15,0,76],[84,14727955,80,76,8,20,2,27,4294967293,4294967293,13,80],[88,5251107,84,80,8,21,1,14,1,1,0,84],[92,111,88,84,8,22,0,5,1,1,4294967289,88],[96,19,92,88,16,0,0,0,0,0,19,92],[100,19,96,92,140,0,0,0,96,0,0,92]],"halts":[24,26]},{"name":"branches","header":["branches.s - all 6 branches, each taken once and not taken once,","plus a backward branch (loop)","Operands: x1 = -1 (0xFFFFFFFF), x2 = 1, x3 = 1","","x10 counts correct outcomes: +1 after every one of the 12 cases.","A wrong taken branch jumps to \"bad\"; a wrong fall-through runs a","poison addi. Either way x31 ends up non-zero.","","Expected after halt (worked out by hand):","  x1  = 0xFFFFFFFF","  x2  = 0x00000001","  x3  = 0x00000001","  x10 = 12           all 12 cases correct","  x11 = 0            loop counter ran down to 0","  x12 = 5            loop body ran 5 times","  x31 = 0            no poison, never reached \"bad\"","  mem[0] = 12, mem[1] = 5"],"listing":[{"pc":0,"word":"FFF00093","code":"addi x1, x0, -1","note":""},{"pc":4,"word":"00100113","code":"addi x2, x0, 1","note":""},{"pc":8,"word":"00100193","code":"addi x3, x0, 1","note":""},{"pc":12,"word":"00310463","code":"beq  x2, x3, t1","note":"1 == 1: TAKEN"},{"pc":16,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":20,"word":"00150513","code":"t1:     addi x10, x10, 1","note":""},{"pc":24,"word":"08208463","code":"beq  x1, x2, bad","note":"-1 == 1: not taken"},{"pc":28,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":32,"word":"00209463","code":"bne  x1, x2, t2","note":"-1 != 1: TAKEN"},{"pc":36,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":40,"word":"00150513","code":"t2:     addi x10, x10, 1","note":""},{"pc":44,"word":"06311A63","code":"bne  x2, x3, bad","note":"1 != 1: not taken"},{"pc":48,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":52,"word":"0020C463","code":"blt  x1, x2, t3","note":"-1 < 1 signed: TAKEN"},{"pc":56,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":60,"word":"00150513","code":"t3:     addi x10, x10, 1","note":""},{"pc":64,"word":"06114063","code":"blt  x2, x1, bad","note":"1 < -1 signed: not taken"},{"pc":68,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":72,"word":"00315463","code":"bge  x2, x3, t4","note":"1 >= 1 (equal): TAKEN"},{"pc":76,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":80,"word":"00150513","code":"t4:     addi x10, x10, 1","note":""},{"pc":84,"word":"0420D663","code":"bge  x1, x2, bad","note":"-1 >= 1 signed: not taken"},{"pc":88,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":92,"word":"00116463","code":"bltu x2, x1, t5","note":"1 < 0xFFFFFFFF unsigned: TAKEN"},{"pc":96,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":100,"word":"00150513","code":"t5:     addi x10, x10, 1","note":""},{"pc":104,"word":"0220EC63","code":"bltu x1, x2, bad","note":"< 1 unsigned: not taken"},{"pc":108,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":112,"word":"0020F463","code":"bgeu x1, x2, t6","note":">= 1 unsigned: TAKEN"},{"pc":116,"word":"06300F93","code":"addi x31, x0, 99","note":""},{"pc":120,"word":"00150513","code":"t6:     addi x10, x10, 1","note":""},{"pc":124,"word":"02117263","code":"bgeu x2, x1, bad","note":"1 >= 0xFFFFFFFF unsigned: not taken"},{"pc":128,"word":"00150513","code":"addi x10, x10, 1","note":""},{"pc":132,"word":"00500593","code":"addi x11, x0, 5","note":"backward branch: loop 5 times"},{"pc":136,"word":"00160613","code":"loop:   addi x12, x12, 1","note":""},{"pc":140,"word":"FFF58593","code":"addi x11, x11, -1","note":""},{"pc":144,"word":"FE059CE3","code":"bne  x11, x0, loop","note":""},{"pc":148,"word":"00A02023","code":"sw   x10, 0(x0)","note":""},{"pc":152,"word":"00C02223","code":"sw   x12, 4(x0)","note":""},{"pc":156,"word":"0000006F","code":"halt:   j    halt","note":""},{"pc":160,"word":"04200F93","code":"bad:    addi x31, x0, 66","note":""},{"pc":164,"word":"FF9FF06F","code":"j    halt","note":""}],"sc":[{"pc":0,"w":[1,4294967295]},{"pc":4,"w":[2,1]},{"pc":8,"w":[3,1]},{"pc":12,"t":20},{"pc":20,"w":[10,1]},{"pc":24,"nt":1},{"pc":28,"w":[10,2]},{"pc":32,"t":40},{"pc":40,"w":[10,3]},{"pc":44,"nt":1},{"pc":48,"w":[10,4]},{"pc":52,"t":60},{"pc":60,"w":[10,5]},{"pc":64,"nt":1},{"pc":68,"w":[10,6]},{"pc":72,"t":80},{"pc":80,"w":[10,7]},{"pc":84,"nt":1},{"pc":88,"w":[10,8]},{"pc":92,"t":100},{"pc":100,"w":[10,9]},{"pc":104,"nt":1},{"pc":108,"w":[10,10]},{"pc":112,"t":120},{"pc":120,"w":[10,11]},{"pc":124,"nt":1},{"pc":128,"w":[10,12]},{"pc":132,"w":[11,5]},{"pc":136,"w":[12,1]},{"pc":140,"w":[11,4]},{"pc":144,"t":136},{"pc":136,"w":[12,2]},{"pc":140,"w":[11,3]},{"pc":144,"t":136},{"pc":136,"w":[12,3]},{"pc":140,"w":[11,2]},{"pc":144,"t":136},{"pc":136,"w":[12,4]},{"pc":140,"w":[11,1]},{"pc":144,"t":136},{"pc":136,"w":[12,5]},{"pc":140,"w":[11,0]},{"pc":144,"nt":1},{"pc":148,"m":[0,12,0]},{"pc":152,"m":[4,5,0]},{"pc":156,"t":156}],"plraw":[[0,4293918867,0,0,0,0,0,0,0,0,0,4],[4,1048851,0,0,8,0,0,31,0,0,0,4],[8,1048979,4,0,10,1,0,1,4294967295,4294967295,0,4],[12,3212387,8,4,8,2,0,1,1,1,4294967295,8],[16,103813011,12,8,10,3,2,3,1,1,4294967295,12],[20,1377555,16,12,36,8,0,3,2,2,1,20],[20,1377555,0,0,0,0,0,0,0,0,0,4],[24,136348771,20,0,8,0,10,1,0,0,0,4],[28,1377555,24,20,8,10,1,2,1,1,4294967295,24],[32,2135139,28,24,32,8,10,1,0,0,1,28],[36,103813011,32,28,8,10,1,2,2,2,4294967295,32],[40,1377555,36,32,36,8,0,3,0,0,1,40],[40,1377555,0,0,0,0,0,0,0,0,0,4],[44,103881315,40,0,8,0,10,1,0,0,0,4],[48,1377555,44,40,8,10,2,3,3,3,4294967295,44],[52,2147427,48,44,32,20,10,1,2,2,1,48],[56,103813011,52,48,8,10,1,2,4,4,4294967295,52],[60,1377555,56,52,36,8,0,3,0,0,1,60],[60,1377555,0,0,0,0,0,0,0,0,0,4],[64,101793891,60,0,8,0,10,1,0,0,0,4],[68,1377555,64,60,8,10,2,1,5,5,4294967295,64],[72,3232867,68,64,32,0,10,1,0,0,4294967295,68],[76,103813011,72,68,8,10,2,3,6,6,4294967295,72],[80,1377555,76,72,36,8,0,3,2,2,1,80],[80,1377555,0,0,0,0,0,0,0,0,0,4],[84,69260899,80,0,8,0,10,1,0,0,0,4],[88,1377555,84,80,8,10,1,2,7,7,4294967295,84],[92,1139811,88,84,32,12,10,1,0,0,1,88],[96,103813011,92,88,8,10,2,1,8,8,4294967295,92],[100,1377555,96,92,36,8,0,3,0,0,4294967295,100],[100,1377555,0,0,0,0,0,0,0,0,0,4],[104,35712099,100,0,8,0,10,1,0,0,0,4],[108,1377555,104,100,8,10,1,2,9,9,4294967295,104],[112,2159715,108,104,32,24,10,1,0,0,1,108],[116,103813011,112,108,8,10,1,2,10,10,4294967295,112],[120,1377555,116,112,36,8,0,3,0,0,1,120],[120,1377555,0,0,0,0,0,0,0,0,0,4],[124,34697827,120,0,8,0,10,1,0,0,0,4],[128,1377555,124,120,8,10,2,1,11,11,4294967295,124],[132,5244307,128,124,32,4,10,1,0,0,4294967295,128],[136,1443347,132,128,8,10,0,5,12,12,4294967295,132],[140,4294280595,136,132,8,11,12,1,5,5,0,136],[144,4261780707,140,136,8,12,11,31,1,1,4294967295,140],[148,10493987,144,140,9,11,11,0,4,4,0,144],[152,12591651,148,144,36,25,0,10,4,4,0,136],[136,1443347,0,0,0,0,0,0,0,0,0,4],[140,4294280595,136,0,8,0,12,1,0,0,0,4],[144,4261780707,140,136,8,12,11,31,2,2,4294967295,140],[148,10493987,144,140,9,11,11,0,3,3,0,144],[152,12591651,148,144,36,25,0,10,3,3,0,136],[136,1443347,0,0,0,0,0,0,0,0,0,4],[140,4294280595,136,0,8,0,12,1,0,0,0,4],[144,4261780707,140,136,8,12,11,31,3,3,4294967295,140],[148,10493987,144,140,9,11,11,0,2,2,0,144],[152,12591651,148,144,36,25,0,10,2,2,0,136],[136,1443347,0,0,0,0,0,0,0,0,0,4],[140,4294280595,136,0,8,0,12,1,0,0,0,4],[144,4261780707,140,136,8,12,11,31,4,4,4294967295,140],[148,10493987,144,140,9,11,11,0,1,1,0,144],[152,12591651,148,144,36,25,0,10,1,1,0,136],[136,1443347,0,0,0,0,0,0,0,0,0,4],[140,4294280595,136,0,8,0,12,1,0,0,0,4],[144,4261780707,140,136,8,12,11,31,5,5,4294967295,140],[148,10493987,144,140,9,11,11,0,0,0,0,144],[152,12591651,148,144,32,25,0,10,0,0,0,148],[156,111,152,148,16,0,0,12,0,0,12,152],[160,69210003,156,152,16,4,0,0,4,4,5,156],[164,4288671855,160,156,140,0,0,2,160,0,0,156]],"halts":[46,68]},{"name":"jumps","header":["jumps.s - jal with and without a link, jalr with an offset,","call/ret, a function calling another function, and jalr to an odd","address (bit 0 must be cleared)","","Every link value = the jump's own address + 4. Skipped code writes","poison into x31.","","Expected after halt (worked out by hand):","  x9  = 0x00000008   jal x9 at 0x04","  x6  = 0x00000014   auipc x6, 0 at 0x14","  x7  = 0x0000001C   jalr x7 at 0x18 (target 0x14 + 12 = 0x20)","  x1  = 0x00000024   ra from \"call func_a\" at 0x20, restored after func_b","  x20 = 0x00000024   func_a's saved copy of ra","  x21 = 0x00000040   ra seen inside func_b (\"call func_b\" at 0x3C)","  x5  = 111          func_a +1, func_b +100, func_a +10","  x31 = 0            no poison","  mem[0] = 111, mem[1] = 0x1C"],"listing":[{"pc":0,"word":"00000293","code":"addi x5, x0, 0","note":""},{"pc":4,"word":"008004EF","code":"jal  x9, skip","note":"forward jal with a link"},{"pc":8,"word":"06300F93","code":"addi x31, x0, 99","note":"skipped"},{"pc":12,"word":"0080006F","code":"skip:   jal  x0, over","note":"jal without a link"},{"pc":16,"word":"06200F93","code":"addi x31, x0, 98","note":"skipped"},{"pc":20,"word":"00000317","code":"over:   auipc x6, 0","note":"x6 = 0x14"},{"pc":24,"word":"00C303E7","code":"jalr x7, 12(x6)","note":"jump to 0x20, link 0x1C"},{"pc":28,"word":"06100F93","code":"addi x31, x0, 97","note":"skipped"},{"pc":32,"word":"014000EF","code":"call func_a","note":"ra = 0x24"},{"pc":36,"word":"00502023","code":"sw   x5, 0(x0)","note":""},{"pc":40,"word":"00702223","code":"sw   x7, 4(x0)","note":""},{"pc":44,"word":"0000006F","code":"halt:   j    halt","note":""},{"pc":48,"word":"06000F93","code":"addi x31, x0, 96","note":"never runs"},{"pc":52,"word":"00128293","code":"func_a: addi x5, x5, 1","note":""},{"pc":56,"word":"00008A13","code":"mv   x20, ra","note":"save ra (0x24)"},{"pc":60,"word":"010000EF","code":"call func_b","note":"ra = 0x40"},{"pc":64,"word":"000A0093","code":"mv   ra, x20","note":"restore ra"},{"pc":68,"word":"00A28293","code":"addi x5, x5, 10","note":""},{"pc":72,"word":"00008067","code":"ret","note":"back to 0x24"},{"pc":76,"word":"06428293","code":"func_b: addi x5, x5, 100","note":""},{"pc":80,"word":"00008A93","code":"mv   x21, ra","note":"x21 = 0x40"},{"pc":84,"word":"00108067","code":"jalr x0, 1(ra)","note":"target 0x41, bit 0 cleared -> 0x40"},{"pc":88,"word":"05F00F93","code":"addi x31, x0, 95","note":"never runs"}],"sc":[{"pc":0,"w":[5,0]},{"pc":4,"w":[9,8],"t":12},{"pc":12,"t":20},{"pc":20,"w":[6,20]},{"pc":24,"w":[7,28],"t":32},{"pc":32,"w":[1,36],"t":52},{"pc":52,"w":[5,1]},{"pc":56,"w":[20,36]},{"pc":60,"w":[1,64],"t":76},{"pc":76,"w":[5,101]},{"pc":80,"w":[21,64]},{"pc":84,"t":64},{"pc":64,"w":[1,36]},{"pc":68,"w":[5,111]},{"pc":72,"t":36},{"pc":36,"m":[0,111,0]},{"pc":40,"m":[4,28,0]},{"pc":44,"t":44}],"plraw":[[0,659,0,0,0,0,0,0,0,0,0,4],[4,8389871,0,0,8,0,0,0,0,0,0,4],[8,103813011,4,0,8,5,0,8,0,0,0,4],[12,8388719,8,4,140,9,0,3,8,0,0,12],[12,8388719,0,0,0,0,0,0,0,0,0,4],[16,102764435,12,0,8,0,0,8,0,0,0,4],[20,791,16,12,140,0,0,2,16,0,0,20],[20,791,0,0,0,0,0,0,0,0,0,4],[24,12780519,20,0,8,0,0,0,0,0,0,4],[28,101715859,24,20,9,6,6,12,20,20,0,24],[32,20971759,28,24,140,7,0,1,28,32,0,32],[32,20971759,0,0,0,0,0,0,0,0,0,4],[36,5251107,32,0,8,0,0,20,0,0,0,4],[40,7348771,36,32,140,1,0,5,36,0,0,52],[52,1213075,0,0,0,0,0,0,0,0,0,4],[56,35347,52,0,8,0,5,1,0,0,0,4],[60,16777455,56,52,8,5,1,0,1,1,36,56],[64,655507,60,56,8,20,0,16,36,36,0,60],[68,10650259,64,60,140,1,20,0,64,0,0,76],[76,105022099,0,0,0,0,0,0,0,0,0,4],[80,35475,76,0,8,0,5,4,0,0,0,4],[84,1081447,80,76,8,5,1,0,101,101,0,80],[88,99618707,84,80,8,21,1,1,64,64,0,84],[92,19,88,84,140,0,0,31,88,65,64,64],[64,655507,0,0,0,0,0,0,0,0,0,4],[68,10650259,64,0,8,0,20,0,0,0,0,4],[72,32871,68,64,8,1,5,10,36,36,0,68],[76,105022099,72,68,8,5,1,0,111,111,0,72],[80,35475,76,72,140,0,5,4,76,36,0,36],[36,5251107,0,0,0,0,0,0,0,0,0,4],[40,7348771,36,0,8,0,0,5,0,0,0,4],[44,111,40,36,16,0,0,7,0,0,111,40],[48,100667283,44,40,16,4,0,0,4,4,28,44],[52,1213075,48,44,140,0,0,0,48,0,0,44]],"halts":[18,34]},{"name":"array_sum","header":["array_sum.s - store an 8-word array with sw, then sum it in a lw loop","The array starts at byte address 0x40 (data memory word 16), so every","load and store uses a non-zero base address.","","Array: 10, -3, 25, 7, -12, 100, 0, -1","Sum:   10 - 3 + 25 + 7 - 12 + 100 + 0 - 1 = 126 (0x7E)","Negative values: -3, -12, -1 = 3","","Expected after halt (worked out by hand):","  x1  = 0x00000040   array base","  x3  = 0            loop counter ran down to 0","  x4  = 0x0000007E   sum = 126","  x5  = 3            number of negative values","  x6  = 0x00000060   pointer: 0x40 + 8 * 4","  x7  = 0xFFFFFFFF   last element loaded (-1)","  x8  = 1            last element was negative","  x9  = 0x0000007E   lw straight after sw of the sum","  x10 = 3            lw straight after sw of the count","  mem[16..23] = 10, -3, 25, 7, -12, 100, 0, -1","  mem[24] = 126, mem[25] = 3"],"listing":[{"pc":0,"word":"04000093","code":"addi x1, x0, 0x40","note":"array base address"},{"pc":4,"word":"00A00113","code":"addi x2, x0, 10","note":"fill the array"},{"pc":8,"word":"0020A023","code":"sw   x2, 0(x1)","note":""},{"pc":12,"word":"FFD00113","code":"addi x2, x0, -3","note":""},{"pc":16,"word":"0020A223","code":"sw   x2, 4(x1)","note":""},{"pc":20,"word":"01900113","code":"addi x2, x0, 25","note":""},{"pc":24,"word":"0020A423","code":"sw   x2, 8(x1)","note":""},{"pc":28,"word":"00700113","code":"addi x2, x0, 7","note":""},{"pc":32,"word":"0020A623","code":"sw   x2, 12(x1)","note":""},{"pc":36,"word":"FF400113","code":"addi x2, x0, -12","note":""},{"pc":40,"word":"0020A823","code":"sw   x2, 16(x1)","note":""},{"pc":44,"word":"06400113","code":"addi x2, x0, 100","note":""},{"pc":48,"word":"0020AA23","code":"sw   x2, 20(x1)","note":""},{"pc":52,"word":"00000113","code":"addi x2, x0, 0","note":""},{"pc":56,"word":"0020AC23","code":"sw   x2, 24(x1)","note":""},{"pc":60,"word":"FFF00113","code":"addi x2, x0, -1","note":""},{"pc":64,"word":"0020AE23","code":"sw   x2, 28(x1)","note":""},{"pc":68,"word":"00800193","code":"addi x3, x0, 8","note":"elements left"},{"pc":72,"word":"00000213","code":"addi x4, x0, 0","note":"sum"},{"pc":76,"word":"00000293","code":"addi x5, x0, 0","note":"negative count"},{"pc":80,"word":"00008313","code":"addi x6, x1, 0","note":"pointer"},{"pc":84,"word":"00032383","code":"loop:   lw   x7, 0(x6)","note":"load element"},{"pc":88,"word":"00720233","code":"add  x4, x4, x7","note":"sum += element (uses the load at once)"},{"pc":92,"word":"0003A433","code":"slt  x8, x7, x0","note":"1 if element < 0"},{"pc":96,"word":"008282B3","code":"add  x5, x5, x8","note":""},{"pc":100,"word":"00430313","code":"addi x6, x6, 4","note":"next word"},{"pc":104,"word":"FFF18193","code":"addi x3, x3, -1","note":""},{"pc":108,"word":"FE0194E3","code":"bne  x3, x0, loop","note":""},{"pc":112,"word":"0240A023","code":"sw   x4, 32(x1)","note":"mem[24] = sum"},{"pc":116,"word":"0200A483","code":"lw   x9, 32(x1)","note":"read it straight back"},{"pc":120,"word":"0250A223","code":"sw   x5, 36(x1)","note":"mem[25] = negative count"},{"pc":124,"word":"0240A503","code":"lw   x10, 36(x1)","note":"read it straight back"},{"pc":128,"word":"0000006F","code":"halt:   j    halt","note":""}],"sc":[{"pc":0,"w":[1,64]},{"pc":4,"w":[2,10]},{"pc":8,"m":[64,10,0]},{"pc":12,"w":[2,4294967293]},{"pc":16,"m":[68,4294967293,0]},{"pc":20,"w":[2,25]},{"pc":24,"m":[72,25,0]},{"pc":28,"w":[2,7]},{"pc":32,"m":[76,7,0]},{"pc":36,"w":[2,4294967284]},{"pc":40,"m":[80,4294967284,0]},{"pc":44,"w":[2,100]},{"pc":48,"m":[84,100,0]},{"pc":52,"w":[2,0]},{"pc":56,"m":[88,0,0]},{"pc":60,"w":[2,4294967295]},{"pc":64,"m":[92,4294967295,0]},{"pc":68,"w":[3,8]},{"pc":72,"w":[4,0]},{"pc":76,"w":[5,0]},{"pc":80,"w":[6,64]},{"pc":84,"w":[7,10]},{"pc":88,"w":[4,10]},{"pc":92,"w":[8,0]},{"pc":96,"w":[5,0]},{"pc":100,"w":[6,68]},{"pc":104,"w":[3,7]},{"pc":108,"t":84},{"pc":84,"w":[7,4294967293]},{"pc":88,"w":[4,7]},{"pc":92,"w":[8,1]},{"pc":96,"w":[5,1]},{"pc":100,"w":[6,72]},{"pc":104,"w":[3,6]},{"pc":108,"t":84},{"pc":84,"w":[7,25]},{"pc":88,"w":[4,32]},{"pc":92,"w":[8,0]},{"pc":96,"w":[5,1]},{"pc":100,"w":[6,76]},{"pc":104,"w":[3,5]},{"pc":108,"t":84},{"pc":84,"w":[7,7]},{"pc":88,"w":[4,39]},{"pc":92,"w":[8,0]},{"pc":96,"w":[5,1]},{"pc":100,"w":[6,80]},{"pc":104,"w":[3,4]},{"pc":108,"t":84},{"pc":84,"w":[7,4294967284]},{"pc":88,"w":[4,27]},{"pc":92,"w":[8,1]},{"pc":96,"w":[5,2]},{"pc":100,"w":[6,84]},{"pc":104,"w":[3,3]},{"pc":108,"t":84},{"pc":84,"w":[7,100]},{"pc":88,"w":[4,127]},{"pc":92,"w":[8,0]},{"pc":96,"w":[5,2]},{"pc":100,"w":[6,88]},{"pc":104,"w":[3,2]},{"pc":108,"t":84},{"pc":84,"w":[7,0]},{"pc":88,"w":[4,127]},{"pc":92,"w":[8,0]},{"pc":96,"w":[5,2]},{"pc":100,"w":[6,92]},{"pc":104,"w":[3,1]},{"pc":108,"t":84},{"pc":84,"w":[7,4294967295]},{"pc":88,"w":[4,126]},{"pc":92,"w":[8,1]},{"pc":96,"w":[5,3]},{"pc":100,"w":[6,96]},{"pc":104,"w":[3,0]},{"pc":108,"nt":1},{"pc":112,"m":[96,126,0]},{"pc":116,"w":[9,126]},{"pc":120,"m":[100,3,0]},{"pc":124,"w":[10,3]},{"pc":128,"t":128}],"plraw":[[0,67109011,0,0,0,0,0,0,0,0,0,4],[4,10486035,0,0,8,0,0,0,0,0,0,4],[8,2138147,4,0,8,1,0,10,64,64,0,4],[12,4291821843,8,4,10,2,1,2,10,10,0,8],[16,2138659,12,8,16,0,0,29,64,64,10,12],[20,26214675,16,12,10,2,1,2,4294967293,4294967293,0,16],[24,2139171,20,16,16,4,0,25,68,68,4294967293,20],[28,7340307,24,20,10,2,1,2,25,25,0,24],[32,2139683,28,24,16,8,0,7,72,72,25,28],[36,4282384659,32,28,10,2,1,2,7,7,0,32],[40,2140195,36,32,16,12,0,20,76,76,7,36],[44,104857875,40,36,10,2,1,2,4294967284,4294967284,0,40],[48,2140707,44,40,16,16,0,4,80,80,4294967284,44],[52,275,48,44,10,2,1,2,100,100,0,48],[56,2141219,52,48,16,20,0,0,84,84,100,52],[60,4293918995,56,52,10,2,1,2,0,0,0,56],[64,2141731,60,56,16,24,0,31,88,88,0,60],[68,8389011,64,60,10,2,1,2,4294967295,4294967295,0,64],[72,531,68,64,16,28,0,8,92,92,4294967295,68],[76,659,72,68,8,3,0,0,8,8,0,72],[80,33555,76,72,8,4,0,0,0,0,0,76],[84,205699,80,76,8,5,1,0,0,0,0,80],[88,7471667,84,80,9,6,6,0,64,64,0,84],[92,238643,88,84,10,7,4,7,10,64,0,88],[96,8553139,92,88,8,4,7,0,10,10,10,92],[100,4391699,96,92,10,8,5,8,0,0,0,96],[104,4294017427,100,96,8,5,6,4,0,0,0,100],[108,4261516515,104,100,8,6,3,31,68,68,10,104],[112,37789731,108,104,9,3,3,0,7,7,0,108],[116,33596547,112,108,36,9,1,4,7,7,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,4294967293,68,0,88],[96,8553139,92,88,8,4,7,0,7,7,4294967293,92],[100,4391699,96,92,10,8,5,8,1,1,0,96],[104,4294017427,100,96,8,5,6,4,1,1,1,100],[108,4261516515,104,100,8,6,3,31,72,72,7,104],[112,37789731,108,104,9,3,3,0,6,6,0,108],[116,33596547,112,108,36,9,1,4,6,6,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,25,72,0,88],[96,8553139,92,88,8,4,7,0,32,32,25,92],[100,4391699,96,92,10,8,5,8,0,0,0,96],[104,4294017427,100,96,8,5,6,4,1,1,0,100],[108,4261516515,104,100,8,6,3,31,76,76,32,104],[112,37789731,108,104,9,3,3,0,5,5,0,108],[116,33596547,112,108,36,9,1,4,5,5,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,7,76,0,88],[96,8553139,92,88,8,4,7,0,39,39,7,92],[100,4391699,96,92,10,8,5,8,0,0,0,96],[104,4294017427,100,96,8,5,6,4,1,1,0,100],[108,4261516515,104,100,8,6,3,31,80,80,39,104],[112,37789731,108,104,9,3,3,0,4,4,0,108],[116,33596547,112,108,36,9,1,4,4,4,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,4294967284,80,0,88],[96,8553139,92,88,8,4,7,0,27,27,4294967284,92],[100,4391699,96,92,10,8,5,8,1,1,0,96],[104,4294017427,100,96,8,5,6,4,2,2,1,100],[108,4261516515,104,100,8,6,3,31,84,84,27,104],[112,37789731,108,104,9,3,3,0,3,3,0,108],[116,33596547,112,108,36,9,1,4,3,3,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,100,84,0,88],[96,8553139,92,88,8,4,7,0,127,127,100,92],[100,4391699,96,92,10,8,5,8,0,0,0,96],[104,4294017427,100,96,8,5,6,4,2,2,0,100],[108,4261516515,104,100,8,6,3,31,88,88,127,104],[112,37789731,108,104,9,3,3,0,2,2,0,108],[116,33596547,112,108,36,9,1,4,2,2,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,0,88,0,88],[96,8553139,92,88,8,4,7,0,127,127,0,92],[100,4391699,96,92,10,8,5,8,0,0,0,96],[104,4294017427,100,96,8,5,6,4,2,2,0,100],[108,4261516515,104,100,8,6,3,31,92,92,127,104],[112,37789731,108,104,9,3,3,0,1,1,0,108],[116,33596547,112,108,36,9,1,4,1,1,0,84],[84,205699,0,0,0,0,0,0,0,0,0,4],[88,7471667,84,0,8,0,6,0,0,0,0,4],[92,238643,88,84,10,7,4,7,4294967295,92,0,88],[96,8553139,92,88,8,4,7,0,126,126,4294967295,92],[100,4391699,96,92,10,8,5,8,1,1,0,96],[104,4294017427,100,96,8,5,6,4,3,3,1,100],[108,4261516515,104,100,8,6,3,31,96,96,126,104],[112,37789731,108,104,9,3,3,0,0,0,0,108],[116,33596547,112,108,32,9,1,4,0,0,0,112],[120,38838819,116,112,16,0,1,0,96,96,126,116],[124,37790979,120,116,8,9,1,5,126,96,0,120],[128,111,124,120,16,4,1,4,100,100,3,124],[132,19,128,124,8,10,0,0,3,100,126,128],[136,19,132,128,140,0,0,0,132,0,0,128]],"halts":[82,98]},{"name":"upper","header":["upper.s - tests LUI and AUIPC (U-type instructions)","","Expected after halt (worked out by hand, not by running the CPU):","  x1 = 0x12345000   lui puts imm in bits 31:12, low 12 bits = 0","  x2 = 0x00000004   auipc 0 at address 0x04 -> pc + 0","  x3 = 0x00001008   auipc 1 at address 0x08 -> 0x08 + 0x1000","  x4 = 0xFFFFF000   lui with the top bit set (negative)","  x5 = 0x12345678   li = lui 0x12345 + addi 0x678","  x6 = 0x7FFFF800   li = lui 0x80000 + addi -2048 (addi sign-extends)","  x7 = 0x12345345   addi on top of a lui result","  x0 = 0            lui x0 must be ignored","  mem[0] = 0x12345678","  final pc = 0x2C (the halt loop)"],"listing":[{"pc":0,"word":"123450B7","code":"lui   x1, 0x12345","note":""},{"pc":4,"word":"00000117","code":"auipc x2, 0","note":""},{"pc":8,"word":"00001197","code":"auipc x3, 1","note":""},{"pc":12,"word":"FFFFF237","code":"lui   x4, 0xFFFFF","note":""},{"pc":16,"word":"123452B7","code":"li    x5, 0x12345678","note":", 0x14"},{"pc":20,"word":"67828293","code":"li    x5, 0x12345678","note":", 0x14"},{"pc":24,"word":"80000337","code":"li    x6, 0x7FFFF800","note":", 0x1C"},{"pc":28,"word":"80030313","code":"li    x6, 0x7FFFF800","note":", 0x1C"},{"pc":32,"word":"00001037","code":"lui   x0, 1","note":""},{"pc":36,"word":"34508393","code":"addi  x7, x1, 0x345","note":""},{"pc":40,"word":"00502023","code":"sw    x5, 0(x0)","note":""},{"pc":44,"word":"0000006F","code":"halt:   j     halt","note":""}],"sc":[{"pc":0,"w":[1,305418240]},{"pc":4,"w":[2,4]},{"pc":8,"w":[3,4104]},{"pc":12,"w":[4,4294963200]},{"pc":16,"w":[5,305418240]},{"pc":20,"w":[5,305419896]},{"pc":24,"w":[6,2147483648]},{"pc":28,"w":[6,2147481600]},{"pc":32},{"pc":36,"w":[7,305419077]},{"pc":40,"m":[0,305419896,0]},{"pc":44,"t":44}],"plraw":[[0,305418423,0,0,0,0,0,0,0,0,0,4],[4,279,0,0,8,0,8,3,0,0,0,4],[8,4503,4,0,8,1,0,0,305418240,305418240,0,4],[12,4294963767,8,4,8,2,0,0,4,4,0,8],[16,305418935,12,8,8,3,31,31,4104,4104,0,12],[20,1736606355,16,12,8,4,8,3,4294963200,4294963200,0,16],[24,2147484471,20,16,9,5,5,24,305418240,305418240,4104,20],[28,2147681043,24,20,8,5,0,0,305419896,305419896,0,24],[32,4151,28,24,9,6,6,0,2147483648,2147483648,0,28],[36,877691795,32,28,8,6,0,0,2147481600,2147481600,0,32],[40,5251107,36,32,8,0,1,5,4096,4096,0,36],[44,111,40,36,8,7,0,5,305419077,305419077,305419896,40],[48,19,44,40,16,0,0,0,0,0,305419896,44],[52,19,48,44,140,0,0,0,48,0,0,44]],"halts":[12,14]},{"name":"hazards","header":["hazards.s - every hazard a 3-stage pipeline has to handle"],"listing":[{"pc":0,"word":"00500093","code":"addi x1, x0, 5","note":"x1 = 5"},{"pc":4,"word":"00308113","code":"addi x2, x1, 3","note":"uses x1 right away        -> 8"},{"pc":8,"word":"002081B3","code":"add  x3, x1, x2","note":"uses x2 right away (rs2)  -> 13"},{"pc":12,"word":"00318233","code":"add  x4, x3, x3","note":"both sources from previous -> 26"},{"pc":16,"word":"00700013","code":"addi x0, x0, 7","note":"write to x0: must be ignored"},{"pc":20,"word":"004002B3","code":"add  x5, x0, x4","note":"x0 must NOT be forwarded  -> 26"},{"pc":24,"word":"00502223","code":"sw   x5, 4(x0)","note":"store data from previous  -> mem[1] = 26"},{"pc":28,"word":"00402303","code":"lw   x6, 4(x0)","note":"x6 = 26"},{"pc":32,"word":"00130393","code":"addi x7, x6, 1","note":"uses a load right away    -> 27"},{"pc":36,"word":"01B00413","code":"addi x8, x0, 27","note":"x8 = 27"},{"pc":40,"word":"00838663","code":"beq  x7, x8, taken","note":"compare uses x8 from previous, TAKEN"},{"pc":44,"word":"06300493","code":"addi x9, x0, 99","note":"fetched, must be flushed"},{"pc":48,"word":"06200493","code":"addi x9, x0, 98","note":"fetched, must be flushed"},{"pc":52,"word":"00839C63","code":"taken:  bne  x7, x8, bad","note":"NOT taken"},{"pc":56,"word":"00100513","code":"addi x10, x0, 1","note":"x10 = 1"},{"pc":60,"word":"018005EF","code":"jal  x11, func","note":"x11 = 0x40"},{"pc":64,"word":"03700613","code":"addi x12, x0, 55","note":"runs after the return     -> 55"},{"pc":68,"word":"00C02423","code":"sw   x12, 8(x0)","note":"mem[2] = 55"},{"pc":72,"word":"0000006F","code":"halt:   j    halt","note":""},{"pc":76,"word":"04200493","code":"bad:    addi x9, x0, 66","note":"never runs"},{"pc":80,"word":"FF9FF06F","code":"j    halt","note":""},{"pc":84,"word":"00058693","code":"func:   addi x13, x11, 0","note":"x13 = 0x40"},{"pc":88,"word":"00068067","code":"jalr x0, 0(x13)","note":"jump target uses x13 from previous"},{"pc":92,"word":"04D00493","code":"addi x9, x0, 77","note":"fetched, must be flushed"}],"sc":[{"pc":0,"w":[1,5]},{"pc":4,"w":[2,8]},{"pc":8,"w":[3,13]},{"pc":12,"w":[4,26]},{"pc":16},{"pc":20,"w":[5,26]},{"pc":24,"m":[4,26,0]},{"pc":28,"w":[6,26]},{"pc":32,"w":[7,27]},{"pc":36,"w":[8,27]},{"pc":40,"t":52},{"pc":52,"nt":1},{"pc":56,"w":[10,1]},{"pc":60,"w":[11,64],"t":84},{"pc":84,"w":[13,64]},{"pc":88,"t":64},{"pc":64,"w":[12,55]},{"pc":68,"m":[8,55,0]},{"pc":72,"t":72}],"plraw":[[0,5243027,0,0,0,0,0,0,0,0,0,4],[4,3178771,0,0,8,0,0,5,0,0,0,4],[8,2130355,4,0,9,1,1,3,5,5,0,4],[12,3244595,8,4,10,2,1,2,8,8,0,8],[16,7340051,12,8,11,3,3,3,13,13,8,12],[20,4194995,16,12,8,4,0,7,26,26,13,16],[24,5251619,20,16,8,0,0,4,7,7,0,20],[28,4203267,24,20,10,5,0,5,26,26,26,24],[32,1246099,28,24,16,4,0,4,4,4,26,28],[36,28312595,32,28,9,6,6,1,26,4,26,32],[40,8619619,36,32,8,7,0,27,27,27,5,36],[44,103810195,40,36,10,8,7,8,27,27,0,40],[48,102761619,44,40,36,12,0,3,54,54,27,52],[52,8625251,0,0,0,0,0,0,0,0,0,4],[56,1049875,52,0,8,0,7,8,0,0,0,4],[60,25167343,56,52,32,24,0,1,54,54,27,56],[64,57673235,60,56,8,10,0,24,1,1,5,60],[68,12592163,64,60,140,11,0,23,64,0,0,84],[84,362131,0,0,0,0,0,0,0,0,0,4],[88,426087,84,0,8,0,11,0,0,0,0,4],[92,80741523,88,84,9,13,13,0,64,64,0,88],[96,19,92,88,140,0,0,13,92,64,0,64],[64,57673235,0,0,0,0,0,0,0,0,0,4],[68,12592163,64,0,8,0,0,23,0,0,0,4],[72,111,68,64,10,12,0,12,55,55,0,68],[76,69207187,72,68,16,8,0,0,8,8,55,72],[80,4288671855,76,72,140,0,0,2,76,0,0,72]],"halts":[19,27]},{"name":"fibonacci","header":["fibonacci.s - computes F(10) = 55 with a loop","Expected after halt: x1=55, x2=89, x3=0, x4=89, mem[0]=55, pc=0x28"],"listing":[{"pc":0,"word":"00000093","code":"addi x1, x0, 0","note":"a = F(0) = 0"},{"pc":4,"word":"00100113","code":"addi x2, x0, 1","note":"b = F(1) = 1"},{"pc":8,"word":"00A00193","code":"addi x3, x0, 10","note":"counter = 10"},{"pc":12,"word":"00018C63","code":"loop:   beq  x3, x0, done","note":"finished?"},{"pc":16,"word":"00208233","code":"add  x4, x1, x2","note":"t = a + b"},{"pc":20,"word":"00010093","code":"addi x1, x2, 0","note":"a = b"},{"pc":24,"word":"00020113","code":"addi x2, x4, 0","note":"b = t"},{"pc":28,"word":"FFF18193","code":"addi x3, x3, -1","note":"counter-- (negative immediate)"},{"pc":32,"word":"FEDFF06F","code":"jal  x0, loop","note":"backward jump"},{"pc":36,"word":"00102023","code":"done:   sw   x1, 0(x0)","note":"mem[0] = F(10)"},{"pc":40,"word":"0000006F","code":"halt:   jal  x0, halt","note":"park here forever (0000006F)"}],"sc":[{"pc":0,"w":[1,0]},{"pc":4,"w":[2,1]},{"pc":8,"w":[3,10]},{"pc":12,"nt":1},{"pc":16,"w":[4,1]},{"pc":20,"w":[1,1]},{"pc":24,"w":[2,1]},{"pc":28,"w":[3,9]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,2]},{"pc":20,"w":[1,1]},{"pc":24,"w":[2,2]},{"pc":28,"w":[3,8]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,3]},{"pc":20,"w":[1,2]},{"pc":24,"w":[2,3]},{"pc":28,"w":[3,7]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,5]},{"pc":20,"w":[1,3]},{"pc":24,"w":[2,5]},{"pc":28,"w":[3,6]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,8]},{"pc":20,"w":[1,5]},{"pc":24,"w":[2,8]},{"pc":28,"w":[3,5]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,13]},{"pc":20,"w":[1,8]},{"pc":24,"w":[2,13]},{"pc":28,"w":[3,4]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,21]},{"pc":20,"w":[1,13]},{"pc":24,"w":[2,21]},{"pc":28,"w":[3,3]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,34]},{"pc":20,"w":[1,21]},{"pc":24,"w":[2,34]},{"pc":28,"w":[3,2]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,55]},{"pc":20,"w":[1,34]},{"pc":24,"w":[2,55]},{"pc":28,"w":[3,1]},{"pc":32,"t":12},{"pc":12,"nt":1},{"pc":16,"w":[4,89]},{"pc":20,"w":[1,55]},{"pc":24,"w":[2,89]},{"pc":28,"w":[3,0]},{"pc":32,"t":12},{"pc":12,"t":36},{"pc":36,"m":[0,55,0]},{"pc":40,"t":40}],"plraw":[[0,147,0,0,0,0,0,0,0,0,0,4],[4,1048851,0,0,8,0,0,0,0,0,0,4],[8,10486163,4,0,10,1,0,1,0,0,0,4],[12,101475,8,4,8,2,0,10,1,1,0,8],[16,2130483,12,8,9,3,3,0,10,10,0,12],[20,65683,16,12,32,24,1,2,10,10,0,16],[24,131347,20,16,8,4,2,0,1,1,1,20],[28,4294017427,24,20,8,1,4,0,1,1,0,24],[32,4276088943,28,24,8,2,3,31,1,1,0,28],[36,1056803,32,28,8,3,31,13,9,9,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,9,9,0,16],[24,131347,20,16,8,4,2,0,2,2,1,20],[28,4294017427,24,20,8,1,4,0,1,1,0,24],[32,4276088943,28,24,8,2,3,31,2,2,0,28],[36,1056803,32,28,8,3,31,13,8,8,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,8,8,0,16],[24,131347,20,16,8,4,2,0,3,3,2,20],[28,4294017427,24,20,8,1,4,0,2,2,0,24],[32,4276088943,28,24,8,2,3,31,3,3,0,28],[36,1056803,32,28,8,3,31,13,7,7,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,7,7,0,16],[24,131347,20,16,8,4,2,0,5,5,3,20],[28,4294017427,24,20,8,1,4,0,3,3,0,24],[32,4276088943,28,24,8,2,3,31,5,5,0,28],[36,1056803,32,28,8,3,31,13,6,6,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,6,6,0,16],[24,131347,20,16,8,4,2,0,8,8,5,20],[28,4294017427,24,20,8,1,4,0,5,5,0,24],[32,4276088943,28,24,8,2,3,31,8,8,0,28],[36,1056803,32,28,8,3,31,13,5,5,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,5,5,0,16],[24,131347,20,16,8,4,2,0,13,13,8,20],[28,4294017427,24,20,8,1,4,0,8,8,0,24],[32,4276088943,28,24,8,2,3,31,13,13,0,28],[36,1056803,32,28,8,3,31,13,4,4,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,4,4,0,16],[24,131347,20,16,8,4,2,0,21,21,13,20],[28,4294017427,24,20,8,1,4,0,13,13,0,24],[32,4276088943,28,24,8,2,3,31,21,21,0,28],[36,1056803,32,28,8,3,31,13,3,3,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,3,3,0,16],[24,131347,20,16,8,4,2,0,34,34,21,20],[28,4294017427,24,20,8,1,4,0,21,21,0,24],[32,4276088943,28,24,8,2,3,31,34,34,0,28],[36,1056803,32,28,8,3,31,13,2,2,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,2,2,0,16],[24,131347,20,16,8,4,2,0,55,55,34,20],[28,4294017427,24,20,8,1,4,0,34,34,0,24],[32,4276088943,28,24,8,2,3,31,55,55,0,28],[36,1056803,32,28,8,3,31,13,1,1,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,32,24,1,2,1,1,0,16],[24,131347,20,16,8,4,2,0,89,89,55,20],[28,4294017427,24,20,8,1,4,0,55,55,0,24],[32,4276088943,28,24,8,2,3,31,89,89,0,28],[36,1056803,32,28,8,3,31,13,0,0,0,32],[40,111,36,32,140,0,0,1,36,0,0,12],[12,101475,0,0,0,0,0,0,0,0,0,4],[16,2130483,12,0,8,0,3,0,0,0,0,4],[20,65683,16,12,36,24,1,2,0,0,0,36],[36,1056803,0,0,0,0,0,0,0,0,0,4],[40,111,36,0,8,0,0,1,0,0,0,4],[44,19,40,36,16,0,0,0,0,0,55,40],[48,19,44,40,140,0,0,0,44,0,0,40]],"halts":[66,90]}];
+
+const ABI = ["zero","ra","sp","gp","tp","t0","t1","t2","s0","s1","a0","a1","a2","a3","a4","a5",
+             "a6","a7","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","t3","t4","t5","t6"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hex = v => "0x" + (v >>> 0).toString(16).toUpperCase().padStart(8, "0");
+const hexShort = v => "0x" + (v >>> 0).toString(16).toUpperCase();
+const sgn = v => (v | 0);
+
+let P = null;          // current program
+let cycle = 1;
+let maxCycle = 1;
+let timer = null;
+let byPc = {};         // pc -> listing row
+let source = "sim";    // where the pipeline data comes from: "sim" or "board"
+let liveRaw = [];      // packets received from the board, one per cycle
+let progIndex = 0;
+let scRegs = [], plRegs = [], scMem = [], plMem = [], scUart = [], plUart = [];
+
+function insText(pc) {
+  const row = byPc[pc];
+  if (!row) return "nop";
+  return row.code.replace(/^\s*\w+:\s*/, "").replace(/\s+/g, " ").replace(/, /g, ", ").trim();
+}
+function label(pc) {
+  const row = byPc[pc];
+  const m = row && row.code.match(/^\s*(\w+):/);
+  return m ? m[1] : "";
+}
+function valText(v) {
+  const s = sgn(v);
+  return `<span class="mono">${hex(v)}</span>` + (Math.abs(s) < 100000 ? ` <span class="muted">(${s})</span>` : "");
+}
+function regName(r) { return `x${r}`; }
+
+function usesOperands(word) {
+  const op = word & 0x7F;
+  if (op === 0x33 || op === 0x63 || op === 0x23) return [true, true];
+  if (op === 0x13 || op === 0x03 || op === 0x67) return [true, false];
+  return [false, false];
+}
+
+function decodeFlags(f) {
+  return { fa: f & 1, fb: (f >> 1) & 1, flush: (f >> 2) & 1, exrw: (f >> 3) & 1,
+           exmw: (f >> 4) & 1, exbr: (f >> 5) & 1, io: (f >> 6) & 1, jump: (f >> 7) & 1 };
+}
+
+function isHalt(r) { return ((r[4] >> 7) & 1) === 1 && (r[11] >>> 0) === (r[3] >>> 0); }
+
+function derive(raw) {
+  const inst = [], pl = [];
+  let ifI = null, idI = null, exI = null, prevFlush = false;
+  raw.forEach((r, n) => {
+    const c = n + 1;
+    const [pc, word, , , flags, exrd, rs1, rs2, wb, addr, wdata, target] = r;
+    const f = decodeFlags(flags);
+    if (c === 1 || prevFlush) { idI = null; exI = null; }
+    else { exI = idI; idI = ifI; }
+    ifI = inst.length;
+    inst.push({ pc, word, cells: [], killed: null });
+    [[ifI, "IF"], [idI, "ID"], [exI, "EX"]].forEach(([k, st]) => { if (k !== null) inst[k].cells.push([c, st]); });
+    const e = { if: ifI, id: idI, ex: exI };
+    if (exI !== null) {
+      if (f.exrw && exrd !== 0) e.w = [exrd, wb];
+      if (f.exmw) e.m = [addr, wdata, f.io];
+      if (f.flush) e.t = target;
+      else if (f.exbr) e.nt = 1;
+    }
+    if (idI !== null && exI !== null) {
+      const row = byPc[inst[idI].pc];
+      const [u1, u2] = usesOperands(row ? parseInt(row.word, 16) : 0x13);
+      const fw = [];
+      if (f.fa && u1) fw.push(["rs1", rs1]);
+      if (f.fb && u2) fw.push(["rs2", rs2]);
+      if (fw.length) { e.fw = fw; e.fwv = wb; }
+    }
+    if (f.flush) {
+      e.flush = 1;
+      [ifI, idI].forEach(k => { if (k !== null) inst[k].killed = c; });
+    }
+    pl.push(e);
+    prevFlush = !!f.flush;
+  });
+  return { pl, inst };
+}
+
+function plRaw() { return source === "board" ? liveRaw : P.plraw; }
+function plEnd() { return plRaw().length; }
+function plDone() { const r = plRaw(); return r.length > 0 && isHalt(r[r.length - 1]); }
+
+function buildStates() {
+  const n = maxCycle;
+  const run = (trace, getW, getM) => {
+    const regs = [], mem = [], uart = [];
+    let r = new Array(32).fill(0), m = new Map(), u = "";
+    regs[0] = r.slice(); mem[0] = new Map(m); uart[0] = u;
+    for (let c = 1; c <= n; c++) {
+      const e = trace[c - 1];
+      if (e) {
+        const w = getW(e);
+        if (w) { r = r.slice(); r[w[0]] = w[1]; }
+        const mm = getM(e);
+        if (mm) {
+          if (mm[2]) u += String.fromCharCode(mm[1] & 0xFF);
+          else { m = new Map(m); m.set(mm[0] >>> 0, mm[1]); }
+        }
+      }
+      regs[c] = r; mem[c] = m; uart[c] = u;
+    }
+    return [regs, mem, uart];
+  };
+  [scRegs, scMem, scUart] = run(P.sc, e => e.w, e => e.m);
+  [plRegs, plMem, plUart] = run(P.pl, e => e.w, e => e.m);
+}
+
+function loadProgram(i) {
+  stop();
+  progIndex = i;
+  P = DATA[i];
+  byPc = {};
+  P.listing.forEach(r => byPc[r.pc] = r);
+  $("aboutLine").textContent = "— " + (P.header[0] || P.name);
+  $("aboutText").textContent = P.header.join("\n");
+  $("listCount").textContent = `${P.listing.length} instructions`;
+  renderListing();
+  refresh(1);
+}
+
+function refresh(at) {
+  ({ pl: P.pl, inst: P.inst } = derive(plRaw()));
+  const sh = P.halts[0], ph = plEnd();
+  maxCycle = Math.max(sh, ph, 1);
+  buildStates();
+  $("slider").max = maxCycle;
+  renderDiagram();
+  $("scRun").style.width = (100 * sh / maxCycle) + "%";
+  $("plRun").style.width = (100 * ph / maxCycle) + "%";
+  $("scText").textContent = `halts at cycle ${sh}`;
+  if (source === "sim") $("plText").textContent = `halts at cycle ${ph} (+${ph - sh})`;
+  else if (plDone()) $("plText").textContent = `board halted at cycle ${ph} (+${ph - sh})`;
+  else $("plText").textContent = `board: ${ph} cycle${ph === 1 ? "" : "s"} so far`;
+  $("plSrc").textContent = source === "board" ? "live from the board" : "simulation";
+  $("plSrc").className = "src-badge " + source;
+  setCycle(at);
+}
+
+function renderListing() {
+  const rows = P.listing.map(r => `
+    <tr data-pc="${r.pc}">
+      <td class="addr">${r.pc.toString(16).toUpperCase().padStart(4, "0")}</td>
+      <td class="marks"></td>
+      <td class="code">${esc(r.code.replace(/\s+/g, " ").trim())}</td>
+      <td class="note">${esc(r.note)}</td>
+    </tr>`).join("");
+  $("listing").innerHTML = `<table>${rows}</table>`;
+}
+
+function renderDiagram() {
+  const ph = plEnd();
+  let head = `<thead><tr><th class="rowlab">instruction</th>`;
+  for (let c = 1; c <= ph; c++) head += `<th data-c="${c}">${c}</th>`;
+  head += `</tr></thead>`;
+  let body = "<tbody>";
+  P.inst.forEach((inst, k) => {
+    const cells = new Map(inst.cells);
+    const killed = inst.killed;
+    body += `<tr data-k="${k}" class="${killed ? "killed" : ""}"><td class="rowlab"><span class="a">${inst.pc.toString(16).toUpperCase().padStart(4, "0")}</span>${esc(insText(inst.pc))}</td>`;
+    for (let c = 1; c <= ph; c++) {
+      const st = cells.get(c);
+      if (st) body += `<td class="s ${st}${killed ? " dead" : ""}" data-c="${c}">${killed && c === killed ? "✕" : st}</td>`;
+      else body += `<td data-c="${c}"></td>`;
+    }
+    body += `</tr>`;
+  });
+  body += "</tbody>";
+  $("diagramWrap").innerHTML = `<table class="diagram">${head}${body}</table>`;
+  $("diagramWrap").querySelectorAll("[data-c]").forEach(el =>
+    el.addEventListener("click", () => { stop(); setCycle(+el.dataset.c); }));
+}
+
+function effectList(e, halted) {
+  const out = [];
+  if (!e) return out;
+  if (e.w) out.push(`<li><span class="k w">write</span><span>${regName(e.w[0])} ← ${valText(e.w[1])}</span></li>`);
+  if (e.m) {
+    if (e.m[2]) out.push(`<li><span class="k m">uart</span><span>sends '${esc(String.fromCharCode(e.m[1] & 0xFF))}'</span></li>`);
+    else out.push(`<li><span class="k m">store</span><span>mem[${e.m[0] >>> 2}] <span class="muted mono">(${hexShort(e.m[0])})</span> ← ${valText(e.m[1])}</span></li>`);
+  }
+  if (e.t !== undefined && !halted) out.push(`<li><span class="k b">jump</span><span>next instruction comes from <span class="mono">${hexShort(e.t)}</span>${label(e.t) ? ` (<span class="mono">${esc(label(e.t))}</span>)` : ""}</span></li>`);
+  if (e.nt) out.push(`<li><span class="k b">branch</span><span>condition false: not taken, carries on to the next instruction</span></li>`);
+  return out;
+}
+
+function stageBox(kind, what, pc, killed, word) {
+  if (pc === null || pc === undefined)
+    return `<div class="stage ${kind} bubble"><div class="lab">${kind} <span class="what">${what}</span></div><div class="ins">bubble (empty)</div><div class="pc">&nbsp;</div></div>`;
+  return `<div class="stage ${kind}${killed ? " killed" : ""}"><div class="lab">${kind} <span class="what">${what}</span>${killed ? '<span class="badge">discarded</span>' : ""}</div>
+    <div class="ins" title="${esc(insText(pc))}">${esc(insText(pc))}</div><div class="pc">pc ${hexShort(pc)}${word !== undefined ? ` · fetched <span title="machine code read from instruction memory">${hex(word).slice(2)}</span>` : ""}</div></div>`;
+}
+
+function renderSC() {
+  const [sh] = P.halts;
+  const e = P.sc[cycle - 1];
+  if (!e) {
+    $("scCard").innerHTML = `<div class="status"><b>Finished.</b> Reached the halt loop at cycle ${sh}${plDone() ? `, ${plEnd() - sh} cycles before the pipeline` : ""}.</div>
+      <div class="stage halt"><div class="lab">halted</div><div class="ins">${esc(insText(P.sc[sh - 1].pc))}</div><div class="pc">jumps to itself forever</div></div>`;
+    return;
+  }
+  const halted = cycle === sh;
+  const fx = effectList(e, halted);
+  if (halted) fx.push(`<li><span class="k h">halt</span><span>this jump targets itself: the program is done</span></li>`);
+  if (!fx.length) fx.push(`<li><span class="k">no change</span><span class="muted">no register or memory write</span></li>`);
+  $("scCard").innerHTML = `
+    <div class="status">Cycle <b>${cycle}</b>: the whole instruction runs in this one cycle.</div>
+    ${stageBox("SC", "fetch, decode, execute, memory, writeback", e.pc, false).replace('class="stage SC', 'class="stage SC')}
+    <ul class="effects">${fx.join("")}</ul>`;
+}
+
+function boardCheck() {
+  if (source !== "board") return "";
+  const names = ["IF pc", "fetched word", "ID pc", "EX pc", "flags", "EX rd", "rs1", "rs2", "writeback value", "ALU result", "store data", "jump target"];
+  const b = liveRaw[cycle - 1], s = P.plraw[cycle - 1];
+  let total = 0, bad = 0;
+  liveRaw.forEach((r, i) => { total++; const q = P.plraw[i]; if (!q || r.some((v, k) => (v >>> 0) !== (q[k] >>> 0))) bad++; });
+  const tally = bad === 0 ? `all ${total} board cycle${total === 1 ? "" : "s"} so far match` : `${bad} of ${total} board cycles differ`;
+  if (!s) return `<div class="explain bad"><b>Board ≠ simulation.</b> The simulation of ${esc(P.name)}.s halted at cycle ${P.plraw.length}, but the board is still running. Is it running a different program? (${tally})</div>`;
+  const diff = [];
+  b.forEach((v, k) => { if ((v >>> 0) !== (s[k] >>> 0)) diff.push(`${names[k]}: board ${hex(v)}, simulation ${hex(s[k])}`); });
+  if (!diff.length) return `<div class="explain ok"><b>Board = simulation.</b> All 12 traced signals of cycle ${cycle} are identical (${tally}).</div>`;
+  const hint = cycle === 1 && (b[1] >>> 0) !== (s[1] >>> 0) ? ` The first instruction word differs, so the board is probably running a different program than ${esc(P.name)}.s.` : "";
+  return `<div class="explain bad"><b>Board ≠ simulation at cycle ${cycle}.</b> ${diff.map(esc).join("; ")}.${hint} (${tally})</div>`;
+}
+
+function renderPL() {
+  const ph = plEnd();
+  const e = P.pl[cycle - 1];
+  if (!e) {
+    if (source === "board" && !plDone())
+      $("plCard").innerHTML = `<div class="status"><b>Not run on the board yet.</b> The board has done ${ph} cycle${ph === 1 ? "" : "s"}. Press <kbd>→</kbd> or Play to step it.</div>`;
+    else
+      $("plCard").innerHTML = `<div class="status"><b>Finished.</b> Reached the halt loop at cycle ${ph}.</div>`;
+    return;
+  }
+  const pcOf = k => (k === null || k === undefined) ? null : P.inst[k].pc;
+  const killed = e.flush ? 1 : 0;
+  const halted = cycle === ph && plDone();
+  const fx = effectList(e, halted);
+  if (halted) fx.push(`<li><span class="k h">halt</span><span>the jump in EX targets itself: the program is done</span></li>`);
+  if (e.flush && !halted) fx.push(`<li><span class="k x">flush</span><span>IF and ID are discarded; they become bubbles next cycle</span></li>`);
+  if (e.fw) fx.push(`<li><span class="k f">forward</span><span>${e.fw.map(f => `${f[0]} = ${regName(f[1])}`).join(", ")} in ID takes ${valText(e.fwv)} straight from EX</span></li>`);
+  if (!fx.length && e.ex !== null) fx.push(`<li><span class="k">no change</span><span class="muted">EX writes no register or memory this cycle</span></li>`);
+
+  let ex = "";
+  if (e.fw) {
+    const f = e.fw[0];
+    ex += `<div class="explain fw"><b>Forwarding.</b> The instruction in ID reads <span class="mono">${regName(f[1])}</span>, but the instruction in EX is
+      only now producing it: the register file still holds the old value. The forwarding unit passes EX's result
+      (${valText(e.fwv)}) straight into ID, so no cycle is lost.</div>`;
+  }
+  if (e.flush && !halted) {
+    ex += `<div class="explain flush"><b>Branch penalty.</b> The ${P.inst[e.ex] && insText(P.inst[e.ex].pc).split(" ")[0]} in EX is taken, but the CPU
+      already fetched the next two instructions. They are thrown away and fetching restarts at
+      <span class="mono">${hexShort(e.t)}</span>. These 2 lost cycles are why the pipeline needs more cycles than the single-cycle CPU.</div>`;
+  }
+  if (!e.flush && !e.fw && cycle > 1 && (e.ex === null || e.id === null)) {
+    const prev = P.pl[cycle - 2];
+    if (prev && prev.flush) ex += `<div class="explain bub"><b>Bubbles.</b> The two slots emptied by last cycle's flush now move through ID and EX, doing nothing.</div>`;
+    else if (cycle <= 2) ex += `<div class="explain bub"><b>Filling up.</b> Right after reset the pipeline is empty; it fills one stage per cycle.</div>`;
+  }
+
+  $("plCard").innerHTML = `
+    <div class="status">Cycle <b>${cycle}</b>: three instructions in flight, each one stage further along.${source === "board" ? " Read from the FPGA." : ""}</div>
+    <div class="pipe">
+      ${stageBox("IF", "fetch", pcOf(e.if), killed, P.inst[e.if].word)}
+      <div class="arrow">→</div>
+      ${stageBox("ID", "decode, read regs", pcOf(e.id), killed)}
+      <div class="arrow">→</div>
+      ${stageBox("EX", "ALU, memory, writeback", pcOf(e.ex), false)}
+    </div>
+    <ul class="effects">${fx.join("")}</ul>${boardCheck()}${ex}`;
+}
+
+function renderRegs() {
+  const used = new Set();
+  P.sc.forEach(e => e.w && used.add(e.w[0]));
+  P.pl.forEach(e => e.w && used.add(e.w[0]));
+  const c = cycle;
+  const sR = scRegs[c], pR = plRegs[c];
+  const sE = P.sc[c - 1], pE = P.pl[c - 1];
+  const cell = (v, just, cls) => `<td class="${just ? cls : ""}${v === 0 ? " zero" : ""}">${hex(v)}${v !== 0 && Math.abs(sgn(v)) < 100000 ? `<small class="dec">${sgn(v)}</small>` : ""}</td>`;
+  let rows = "";
+  [...used].sort((a, b) => a - b).forEach(r => {
+    rows += `<tr><td class="r">x${r} <small>${ABI[r]}</small></td>
+      ${cell(sR[r], sE && sE.w && sE.w[0] === r, "just-sc")}
+      ${cell(pR[r], pE && pE.w && pE.w[0] === r, "just-pl")}</tr>`;
+  });
+  $("regs").innerHTML = `<table><thead><tr><th>reg</th><th style="color:var(--sc)">single-cycle</th><th style="color:var(--ex)">pipeline</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  const done = plDone() && c >= Math.max(P.halts[0], plEnd());
+  if (done) {
+    let diff = 0;
+    for (let r = 0; r < 32; r++) if (sR[r] !== pR[r]) diff++;
+    const sm = scMem[c], pm = plMem[c];
+    const keys = new Set([...sm.keys(), ...pm.keys()]);
+    keys.forEach(k => { if (sm.get(k) !== pm.get(k)) diff++; });
+    $("match").innerHTML = diff === 0
+      ? `<div class="match">✓ Both CPUs halted with every register and memory word equal.</div>`
+      : `<div class="match" style="background:var(--flush-soft);color:var(--flush)">${diff} value(s) differ between the CPUs.</div>`;
+  } else {
+    $("match").innerHTML = `<div class="match wait">The pipeline writes each result later than the single-cycle CPU, so the columns can differ mid-run. They must match once both have halted.</div>`;
+  }
+}
+
+function renderMem() {
+  const sm = scMem[cycle], pm = plMem[cycle];
+  const keys = [...new Set([...sm.keys(), ...pm.keys()])].sort((a, b) => a - b);
+  const sE = P.sc[cycle - 1], pE = P.pl[cycle - 1];
+  let html = "";
+  if (keys.length) {
+    html += `<table><thead><tr><th>word</th><th style="color:var(--sc)">single-cycle</th><th style="color:var(--ex)">pipeline</th></tr></thead><tbody>`;
+    keys.forEach(k => {
+      const v = (m, e, cls) => {
+        const just = e && e.m && !e.m[2] && (e.m[0] >>> 0) === k;
+        return m.has(k) ? `<td class="${just ? cls : ""}">${hex(m.get(k))}</td>` : `<td class="muted">—</td>`;
+      };
+      html += `<tr><td>mem[${k >>> 2}]</td>${v(sm, sE, "just-sc")}${v(pm, pE, "just-pl")}</tr>`;
+    });
+    html += `</tbody></table>`;
+  } else html += `<div class="empty">No stores yet.</div>`;
+  if (scUart[cycle] || plUart[cycle]) html += `<div class="empty">UART: <span class="mono">${esc(scUart[cycle])}</span></div>`;
+  $("mem").innerHTML = html;
+}
+
+function markListing() {
+  const marks = {};
+  const add = (pc, k) => { if (pc === null || pc === undefined) return; (marks[pc] = marks[pc] || []).push(k); };
+  const s = P.sc[cycle - 1], p = P.pl[cycle - 1];
+  if (s) add(s.pc, "SC");
+  if (p) {
+    if (p.if !== null) add(P.inst[p.if].pc, "IF");
+    if (p.id !== null) add(P.inst[p.id].pc, "ID");
+    if (p.ex !== null) add(P.inst[p.ex].pc, "EX");
+  }
+  let focus = null;
+  $("listing").querySelectorAll("tr").forEach(tr => {
+    const pc = +tr.dataset.pc;
+    const m = marks[pc] || [];
+    tr.querySelector(".marks").innerHTML = m.map(k => `<span class="pill ${k}">${k}</span>`).join("");
+    tr.classList.toggle("at-ex", m.includes("EX"));
+    tr.classList.toggle("at-sc", m.includes("SC"));
+    if (!focus && (m.includes("EX") || m.includes("SC"))) focus = tr;
+  });
+  if (focus) keepVisible($("listing"), focus);
+}
+
+function keepVisible(box, el) {
+  const top = el.offsetTop, h = el.offsetHeight;
+  if (top < box.scrollTop + 30 || top + h > box.scrollTop + box.clientHeight - 30)
+    box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+}
+
+function markDiagram() {
+  const wrap = $("diagramWrap");
+  wrap.querySelectorAll(".cur").forEach(el => el.classList.remove("cur"));
+  wrap.querySelectorAll("tr.ex-now").forEach(el => el.classList.remove("ex-now"));
+  wrap.querySelectorAll(`[data-c="${cycle}"]`).forEach(el => el.classList.add("cur"));
+  const p = P.pl[cycle - 1];
+  const k = p ? (p.ex !== null ? p.ex : p.if) : P.inst.length - 1;
+  const row = wrap.querySelector(`tr[data-k="${k}"]`);
+  if (row) {
+    if (p && p.ex !== null) row.classList.add("ex-now");
+    const top = row.offsetTop;
+    if (top < wrap.scrollTop + 40 || top > wrap.scrollTop + wrap.clientHeight - 40) wrap.scrollTop = Math.max(0, top - wrap.clientHeight / 2);
+  }
+  const th = wrap.querySelector(`thead th[data-c="${cycle}"]`);
+  if (th) {
+    const left = th.offsetLeft, lab = 260;
+    if (left < wrap.scrollLeft + lab + 30 || left > wrap.scrollLeft + wrap.clientWidth - 60)
+      wrap.scrollLeft = Math.max(0, left - lab - (wrap.clientWidth - lab) / 2);
+  }
+}
+
+function setCycle(c) {
+  cycle = Math.min(Math.max(1, c), maxCycle);
+  $("slider").value = cycle;
+  $("cycleRead").innerHTML = `Cycle ${cycle} <small>of ${maxCycle}</small>`;
+  const pos = (100 * (cycle - 0.5) / maxCycle) + "%";
+  $("scNow").style.left = pos;
+  $("plNow").style.left = pos;
+  $("scFill").style.width = (100 * Math.min(cycle, P.halts[0]) / maxCycle) + "%";
+  $("plFill").style.width = (100 * Math.min(cycle, plEnd()) / maxCycle) + "%";
+  renderSC(); renderPL(); renderRegs(); renderMem(); markListing(); markDiagram();
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function canStepBoard() { return source === "board" && serial.writer && !plDone(); }
+
+async function next() {
+  if (canStepBoard() && cycle >= plEnd()) {
+    const ok = await boardStep();
+    if (!ok) return false;
+    setCycle(plEnd());
+    return true;
+  }
+  if (cycle >= maxCycle) return false;
+  setCycle(cycle + 1);
+  return true;
+}
+
+async function play() {
+  if (timer) return stop();
+  if (cycle >= maxCycle && !canStepBoard()) setCycle(1);
+  const token = timer = {};
+  $("play").textContent = "❚❚ Pause";
+  while (timer === token) {
+    const moved = await next();
+    if (!moved || timer !== token) break;
+    await sleep(+$("speed").value);
+  }
+  if (timer === token) stop();
+}
+function stop() {
+  timer = null;
+  $("play").textContent = "▶ Play";
+}
+
+/* ---------------- live board over Web Serial ----------------
+   The board's debug_controller answers each command byte with a 42-byte
+   packet: 0xA5, cycle (4 bytes), the CPU's 36-byte trace bus, XOR checksum.
+   Multi-byte fields are LSB first. */
+const serial = { port: null, reader: null, writer: null, buf: [], waiter: null, text: "", busy: false };
+const PACKET = 42;
+const FIELD_BYTES = [4, 4, 4, 4, 1, 1, 1, 1, 4, 4, 4, 4];
+
+function setStatus(html, state) {
+  $("boardStatus").innerHTML = html;
+  $("liveDot").className = "dot" + (state ? " " + state : "");
+}
+
+function updateButtons() {
+  const on = !!serial.writer;
+  $("connect").disabled = on;
+  $("connect").style.display = on ? "none" : "";
+  ["bReset", "bHalt", "bFree", "bDisc"].forEach(id => $(id).disabled = !on || serial.busy);
+  $("bHalt").disabled = !on || serial.busy || plDoneBoard();
+  $("srcBoard").disabled = liveRaw.length === 0;
+  $("srcSim").classList.toggle("on", source === "sim");
+  $("srcBoard").classList.toggle("on", source === "board");
+}
+function plDoneBoard() { return liveRaw.length > 0 && isHalt(liveRaw[liveRaw.length - 1]); }
+
+function parsePacket(bytes) {
+  let x = 0;
+  for (let k = 1; k <= 40; k++) x ^= bytes[k];
+  if (x !== bytes[41]) return null;
+  const word = (o, n) => { let v = 0; for (let k = n - 1; k >= 0; k--) v = (v * 256) + bytes[o + k]; return v >>> 0; };
+  const cyc = word(1, 4);
+  const raw = [];
+  let o = 5;
+  FIELD_BYTES.forEach(n => { raw.push(word(o, n)); o += n; });
+  return { cycle: cyc, raw };
+}
+
+function feed(chunk) {
+  for (const b of chunk) serial.buf.push(b);
+  while (serial.buf.length) {
+    if (serial.buf[0] !== 0xA5) {
+      const ch = serial.buf.shift();
+      if (ch === 10 || ch === 13 || (ch >= 32 && ch < 127)) {
+        serial.text = (serial.text + String.fromCharCode(ch)).slice(-60);
+        const shown = serial.text.replace(/[\r\n]+/g, " ⏎ ").trim();
+        if (!serial.busy) setStatus(`Connected. Board is running freely and printing: <span class="uart-text">${esc(shown)}</span>`, "ok");
+      }
+      continue;
+    }
+    if (serial.buf.length < PACKET) break;
+    const pkt = parsePacket(serial.buf.slice(0, PACKET));
+    if (!pkt) { serial.buf.shift(); continue; }
+    serial.buf.splice(0, PACKET);
+    if (serial.waiter) { const w = serial.waiter; serial.waiter = null; w(pkt); }
+  }
+}
+
+async function readLoop() {
+  while (serial.port && serial.port.readable) {
+    serial.reader = serial.port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await serial.reader.read();
+        if (done) break;
+        if (value) feed(value);
+      }
+    } catch (err) {
+      setStatus("Read error: " + esc(err.message), "");
+    } finally {
+      serial.reader.releaseLock();
+      serial.reader = null;
+    }
+    if (!serial.writer) break;
+  }
+}
+
+function waitPacket(ms) {
+  return new Promise(resolve => {
+    const t = setTimeout(() => { serial.waiter = null; resolve(null); }, ms);
+    serial.waiter = pkt => { clearTimeout(t); resolve(pkt); };
+  });
+}
+
+async function command(ch, ms = 800) {
+  const wait = waitPacket(ms);
+  await serial.writer.write(new Uint8Array([ch.charCodeAt(0)]));
+  return wait;
+}
+
+async function boardReset() {
+  if (!serial.writer || serial.busy) return;
+  stop();
+  serial.busy = true; updateButtons();
+  setStatus("Resetting the CPU on the board…", "live");
+  serial.buf = [];
+  const pkt = await command("R", 1500);
+  serial.busy = false;
+  if (!pkt || pkt.cycle !== 1) {
+    setStatus("No answer to Reset. Is the debug bitstream loaded, and is another program (like a serial monitor) using the port?", "");
+    updateButtons();
+    return;
+  }
+  liveRaw = [pkt.raw];
+  source = "board";
+  setStatus("Live: the CPU on the board is frozen at cycle 1. Press <kbd>→</kbd> to step it one clock cycle, or Play.", "live");
+  updateButtons();
+  refresh(1);
+}
+
+async function boardStep() {
+  if (!serial.writer || serial.busy) return false;
+  serial.busy = true;
+  const want = liveRaw.length + 1;
+  let pkt = await command("S");
+  for (let tries = 0; tries < 3 && (!pkt || pkt.cycle !== want); tries++) {
+    if (!pkt) pkt = await command("P");
+    else if (pkt.cycle === want - 1) pkt = await command("S");
+    else break;
+  }
+  serial.busy = false;
+  if (!pkt || pkt.cycle !== want) {
+    setStatus(`Lost contact with the board at cycle ${want}. Press Reset board to start again.`, "");
+    stop();
+    updateButtons();
+    return false;
+  }
+  liveRaw.push(pkt.raw);
+  ({ pl: P.pl, inst: P.inst } = derive(liveRaw));
+  const done = isHalt(pkt.raw);
+  setStatus(done ? `Live: the board reached the halt loop at cycle ${want}.` : `Live: board at cycle ${want}.`, "live");
+  const keep = cycle;
+  refresh(keep);
+  updateButtons();
+  return true;
+}
+
+async function runToHalt() {
+  stop();
+  const token = timer = {};
+  $("play").textContent = "❚❚ Pause";
+  while (timer === token && canStepBoard() && liveRaw.length < 2000) {
+    if (!(await boardStep())) break;
+    setCycle(plEnd());
+    await sleep(0);
+  }
+  if (timer === token) stop();
+}
+
+async function connect() {
+  if (!("serial" in navigator)) {
+    setStatus("This browser has no Web Serial. Open the page in Chrome or Edge. If it still says this, serve it from localhost: <span class=\"uart-text\">py -m http.server 8000</span> then open http://localhost:8000/docs/program_viewer.html", "");
+    return;
+  }
+  try {
+    serial.port = await navigator.serial.requestPort();
+    await serial.port.open({ baudRate: 115200 });
+    serial.writer = serial.port.writable.getWriter();
+    serial.buf = [];
+    serial.text = "";
+    readLoop();
+    setStatus("Connected.", "ok");
+    updateButtons();
+    await boardReset();
+  } catch (err) {
+    setStatus("Could not open the port: " + esc(err.message), "");
+    await disconnect(true);
+  }
+}
+
+async function disconnect(quiet) {
+  stop();
+  const w = serial.writer, r = serial.reader, p = serial.port;
+  serial.writer = null;
+  try { if (w) { await w.write(new Uint8Array([71])); w.releaseLock(); } } catch (e) {}
+  try { if (r) await r.cancel(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  serial.port = null;
+  serial.busy = false;
+  if (!quiet) setStatus("Disconnected. The board was told to run freely again. Recorded board cycles stay available.", "");
+  updateButtons();
+}
+
+DATA.forEach((p, i) => $("prog").insertAdjacentHTML("beforeend",
+  `<option value="${i}">${p.name}.s — ${p.halts[0]} vs ${p.halts[1]} cycles</option>`));
+$("prog").addEventListener("change", e => loadProgram(+e.target.value));
+$("first").onclick = () => { stop(); setCycle(1); };
+$("prev").onclick = () => { stop(); setCycle(cycle - 1); };
+$("next").onclick = () => { stop(); next(); };
+$("last").onclick = () => { stop(); setCycle(maxCycle); };
+$("play").onclick = play;
+$("speed").onchange = () => { if (timer) { stop(); play(); } };
+$("slider").oninput = e => { stop(); setCycle(+e.target.value); };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") { stop(); next(); }
+  else if (e.key === "ArrowLeft") { stop(); setCycle(cycle - 1); }
+  else if (e.key === " ") { e.preventDefault(); play(); }
+  else if (e.key === "Home") { stop(); setCycle(1); }
+  else if (e.key === "End") { stop(); setCycle(maxCycle); }
+  else return;
+});
+$("connect").onclick = connect;
+$("bReset").onclick = boardReset;
+$("bHalt").onclick = runToHalt;
+$("bDisc").onclick = () => disconnect(false);
+$("bFree").onclick = async () => {
+  if (!serial.writer || serial.busy) return;
+  stop();
+  await serial.writer.write(new Uint8Array([71]));
+  serial.text = "";
+  setStatus("The board is running freely again (any UART output appears here). Press Reset board to step it again.", "ok");
+};
+$("srcSim").onclick = () => { stop(); source = "sim"; updateButtons(); refresh(Math.min(cycle, P.plraw.length)); };
+$("srcBoard").onclick = () => { if (!liveRaw.length) return; stop(); source = "board"; updateButtons(); refresh(Math.min(cycle, liveRaw.length)); };
+if (!("serial" in navigator)) $("connect").title = "Needs Chrome or Edge (Web Serial)";
+loadProgram(0);
+updateButtons();
+</script>
+</body>
+</html>

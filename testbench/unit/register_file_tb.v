@@ -6,7 +6,7 @@ wire [31:0] read_data1,read_data2;
 integer i;
 integer pass_count=0,fail_count=0;
 
-register_file uut(.clk(clk),.reg_write(reg_write),.write_data(write_data),.rd(rd),.rs1(rs1),.rs2(rs2),
+register_file uut(.clk(clk),.clear(1'b0),.reg_write(reg_write),.write_data(write_data),.rd(rd),.rs1(rs1),.rs2(rs2),
                   .read_data1(read_data1),.read_data2(read_data2));
 
 initial clk=0;
