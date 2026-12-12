@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1676" height="504" viewBox="0 0 1676 504" font-family="Segoe UI, system-ui, sans-serif" font-size="12">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f5f7"/><line x1="0" y1="0" x2="0" y2="6" stroke="#dfe2e7" stroke-width="3"/></pattern></defs>
+<rect width="1676" height="504" fill="#ffffff"/>
+<text x="16" y="22" font-size="15" font-weight="650" fill="#1b2230">Branch and jump flushes: the 2-cycle penalty</text>
+<text x="16" y="40" font-size="12" fill="#697282">hazards.s on riscv_pipeline, cycles 11–24. Branches and jumps resolve in EX, so the two instructions already fetched behind them are thrown away.</text>
+<rect x="408" y="68" width="104" height="284" fill="#fff7d6"/>
+<rect x="512" y="68" width="104" height="284" fill="#fff7d6"/>
+<rect x="720" y="68" width="104" height="284" fill="#fff7d6"/>
+<rect x="928" y="68" width="104" height="284" fill="#fff7d6"/>
+<rect x="1344" y="68" width="104" height="284" fill="#fff7d6"/>
+<line x1="200" y1="68" x2="200" y2="352" stroke="#eef0f3"/>
+<text x="252.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">11</text>
+<line x1="304" y1="68" x2="304" y2="352" stroke="#eef0f3"/>
+<text x="356.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">12</text>
+<line x1="408" y1="68" x2="408" y2="352" stroke="#eef0f3"/>
+<text x="460.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">13</text>
+<line x1="512" y1="68" x2="512" y2="352" stroke="#eef0f3"/>
+<text x="564.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">14</text>
+<line x1="616" y1="68" x2="616" y2="352" stroke="#eef0f3"/>
+<text x="668.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">15</text>
+<line x1="720" y1="68" x2="720" y2="352" stroke="#eef0f3"/>
+<text x="772.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">16</text>
+<line x1="824" y1="68" x2="824" y2="352" stroke="#eef0f3"/>
+<text x="876.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">17</text>
+<line x1="928" y1="68" x2="928" y2="352" stroke="#eef0f3"/>
+<text x="980.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">18</text>
+<line x1="1032" y1="68" x2="1032" y2="352" stroke="#eef0f3"/>
+<text x="1084.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">19</text>
+<line x1="1136" y1="68" x2="1136" y2="352" stroke="#eef0f3"/>
+<text x="1188.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">20</text>
+<line x1="1240" y1="68" x2="1240" y2="352" stroke="#eef0f3"/>
+<text x="1292.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">21</text>
+<line x1="1344" y1="68" x2="1344" y2="352" stroke="#eef0f3"/>
+<text x="1396.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">22</text>
+<line x1="1448" y1="68" x2="1448" y2="352" stroke="#eef0f3"/>
+<text x="1500.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">23</text>
+<line x1="1552" y1="68" x2="1552" y2="352" stroke="#eef0f3"/>
+<text x="1604.0" y="79" text-anchor="middle" fill="#9aa1ad" font-size="11">24</text>
+<circle cx="502" cy="60" r="8" fill="#1b2230"/><text x="502" y="64" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">1</text>
+<circle cx="606" cy="60" r="8" fill="#1b2230"/><text x="606" y="64" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">2</text>
+<circle cx="814" cy="60" r="8" fill="#1b2230"/><text x="814" y="64" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">3</text>
+<circle cx="1022" cy="60" r="8" fill="#1b2230"/><text x="1022" y="64" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">4</text>
+<circle cx="1438" cy="60" r="8" fill="#1b2230"/><text x="1438" y="64" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">5</text>
+<text x="16" y="79" fill="#9aa1ad" font-size="11">cycle</text>
+<line x1="16" y1="112" x2="1666" y2="112" stroke="#f1f2f5"/>
+<text x="16" y="101.0" fill="#39414f" font-weight="600">clk</text>
+<path d="M200,105 L200,89 L252.0,89 L252.0,105 L304,105 M304,105 L304,89 L356.0,89 L356.0,105 L408,105 M408,105 L408,89 L460.0,89 L460.0,105 L512,105 M512,105 L512,89 L564.0,89 L564.0,105 L616,105 M616,105 L616,89 L668.0,89 L668.0,105 L720,105 M720,105 L720,89 L772.0,89 L772.0,105 L824,105 M824,105 L824,89 L876.0,89 L876.0,105 L928,105 M928,105 L928,89 L980.0,89 L980.0,105 L1032,105 M1032,105 L1032,89 L1084.0,89 L1084.0,105 L1136,105 M1136,105 L1136,89 L1188.0,89 L1188.0,105 L1240,105 M1240,105 L1240,89 L1292.0,89 L1292.0,105 L1344,105 M1344,105 L1344,89 L1396.0,89 L1396.0,105 L1448,105 M1448,105 L1448,89 L1500.0,89 L1500.0,105 L1552,105 M1552,105 L1552,89 L1604.0,89 L1604.0,105 L1656,105" fill="none" stroke="#697282" stroke-width="1.3"/>
+<line x1="16" y1="142" x2="1666" y2="142" stroke="#f1f2f5"/>
+<text x="16" y="131.0" fill="#39414f" font-weight="600">IF  fetch</text>
+<path d="M201.5,127.0 L206.5,119 L297.5,119 L302.5,127.0 L297.5,135 L206.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="252.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">beq x7,x8,ta…</text>
+<path d="M305.5,127.0 L310.5,119 L401.5,119 L406.5,127.0 L401.5,135 L310.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="356.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x9,x0,99</text>
+<path d="M409.5,127.0 L414.5,119 L505.5,119 L510.5,127.0 L505.5,135 L414.5,135 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="460.0" y="131.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ addi x9,x0…</text>
+<path d="M513.5,127.0 L518.5,119 L609.5,119 L614.5,127.0 L609.5,135 L518.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="564.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">bne x7,x8,bad</text>
+<path d="M617.5,127.0 L622.5,119 L713.5,119 L718.5,127.0 L713.5,135 L622.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="668.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x10,x0,1</text>
+<path d="M721.5,127.0 L726.5,119 L817.5,119 L822.5,127.0 L817.5,135 L726.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="772.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jal x11,func</text>
+<path d="M825.5,127.0 L830.5,119 L921.5,119 L926.5,127.0 L921.5,135 L830.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="876.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x12,x0,…</text>
+<path d="M929.5,127.0 L934.5,119 L1025.5,119 L1030.5,127.0 L1025.5,135 L934.5,135 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="980.0" y="131.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ sw x12,8(x…</text>
+<path d="M1033.5,127.0 L1038.5,119 L1129.5,119 L1134.5,127.0 L1129.5,135 L1038.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1084.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x13,x11…</text>
+<path d="M1137.5,127.0 L1142.5,119 L1233.5,119 L1238.5,127.0 L1233.5,135 L1142.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1188.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jalr x0,0(x1…</text>
+<path d="M1241.5,127.0 L1246.5,119 L1337.5,119 L1342.5,127.0 L1337.5,135 L1246.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1292.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x9,x0,77</text>
+<path d="M1345.5,127.0 L1350.5,119 L1441.5,119 L1446.5,127.0 L1441.5,135 L1350.5,135 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="1396.0" y="131.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ past end</text>
+<path d="M1449.5,127.0 L1454.5,119 L1545.5,119 L1550.5,127.0 L1545.5,135 L1454.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1500.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x12,x0,…</text>
+<path d="M1553.5,127.0 L1558.5,119 L1649.5,119 L1654.5,127.0 L1649.5,135 L1558.5,135 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1604.0" y="131.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">sw x12,8(x0)</text>
+<line x1="16" y1="172" x2="1666" y2="172" stroke="#f1f2f5"/>
+<text x="16" y="161.0" fill="#39414f" font-weight="600">ID  decode</text>
+<path d="M201.5,157.0 L206.5,149 L297.5,149 L302.5,157.0 L297.5,165 L206.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="252.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x8,x0,27</text>
+<path d="M305.5,157.0 L310.5,149 L401.5,149 L406.5,157.0 L401.5,165 L310.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="356.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">beq x7,x8,ta…</text>
+<path d="M409.5,157.0 L414.5,149 L505.5,149 L510.5,157.0 L505.5,165 L414.5,165 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="460.0" y="161.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ addi x9,x0…</text>
+<path d="M513.5,157.0 L518.5,149 L609.5,149 L614.5,157.0 L609.5,165 L518.5,165 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="564.0" y="161.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<path d="M617.5,157.0 L622.5,149 L713.5,149 L718.5,157.0 L713.5,165 L622.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="668.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">bne x7,x8,bad</text>
+<path d="M721.5,157.0 L726.5,149 L817.5,149 L822.5,157.0 L817.5,165 L726.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="772.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x10,x0,1</text>
+<path d="M825.5,157.0 L830.5,149 L921.5,149 L926.5,157.0 L921.5,165 L830.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="876.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jal x11,func</text>
+<path d="M929.5,157.0 L934.5,149 L1025.5,149 L1030.5,157.0 L1025.5,165 L934.5,165 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="980.0" y="161.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ addi x12,x…</text>
+<path d="M1033.5,157.0 L1038.5,149 L1129.5,149 L1134.5,157.0 L1129.5,165 L1038.5,165 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="1084.0" y="161.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<path d="M1137.5,157.0 L1142.5,149 L1233.5,149 L1238.5,157.0 L1233.5,165 L1142.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="1188.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x13,x11…</text>
+<path d="M1241.5,157.0 L1246.5,149 L1337.5,149 L1342.5,157.0 L1337.5,165 L1246.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="1292.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jalr x0,0(x1…</text>
+<path d="M1345.5,157.0 L1350.5,149 L1441.5,149 L1446.5,157.0 L1441.5,165 L1350.5,165 Z" fill="#fce9e9" stroke="#d03f3f" stroke-width="1.2" stroke-dasharray="4 2"/>
+<text x="1396.0" y="161.0" text-anchor="middle" fill="#d03f3f" font-family="Cascadia Mono, Consolas, monospace" font-size="11" text-decoration="line-through">✕ addi x9,x0…</text>
+<path d="M1449.5,157.0 L1454.5,149 L1545.5,149 L1550.5,157.0 L1545.5,165 L1454.5,165 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="1500.0" y="161.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<path d="M1553.5,157.0 L1558.5,149 L1649.5,149 L1654.5,157.0 L1649.5,165 L1558.5,165 Z" fill="#fbf1dc" stroke="#b57a0c" stroke-width="1.2"/>
+<text x="1604.0" y="161.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x12,x0,…</text>
+<line x1="16" y1="202" x2="1666" y2="202" stroke="#f1f2f5"/>
+<text x="16" y="191.0" fill="#39414f" font-weight="600">EX  execute</text>
+<path d="M201.5,187.0 L206.5,179 L297.5,179 L302.5,187.0 L297.5,195 L206.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="252.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x7,x6,1</text>
+<path d="M305.5,187.0 L310.5,179 L401.5,179 L406.5,187.0 L401.5,195 L310.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="356.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x8,x0,27</text>
+<path d="M409.5,187.0 L414.5,179 L505.5,179 L510.5,187.0 L505.5,195 L414.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="460.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">beq x7,x8,ta…</text>
+<path d="M513.5,187.0 L518.5,179 L713.5,179 L718.5,187.0 L713.5,195 L518.5,195 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="616.0" y="191.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<path d="M721.5,187.0 L726.5,179 L817.5,179 L822.5,187.0 L817.5,195 L726.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="772.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">bne x7,x8,bad</text>
+<path d="M825.5,187.0 L830.5,179 L921.5,179 L926.5,187.0 L921.5,195 L830.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="876.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x10,x0,1</text>
+<path d="M929.5,187.0 L934.5,179 L1025.5,179 L1030.5,187.0 L1025.5,195 L934.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="980.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jal x11,func</text>
+<path d="M1033.5,187.0 L1038.5,179 L1233.5,179 L1238.5,187.0 L1233.5,195 L1038.5,195 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="1136.0" y="191.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<path d="M1241.5,187.0 L1246.5,179 L1337.5,179 L1342.5,187.0 L1337.5,195 L1246.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="1292.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">addi x13,x11…</text>
+<path d="M1345.5,187.0 L1350.5,179 L1441.5,179 L1446.5,187.0 L1441.5,195 L1350.5,195 Z" fill="#e2f4ea" stroke="#18925a" stroke-width="1.2"/>
+<text x="1396.0" y="191.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">jalr x0,0(x1…</text>
+<path d="M1449.5,187.0 L1454.5,179 L1649.5,179 L1654.5,187.0 L1649.5,195 L1454.5,195 Z" fill="url(#hatch)" stroke="#c8ccd4" stroke-width="1"/>
+<text x="1552.0" y="191.0" text-anchor="middle" fill="#9aa1ad">bubble</text>
+<line x1="16" y1="232" x2="1666" y2="232" stroke="#f1f2f5"/>
+<text x="16" y="221.0" fill="#39414f" font-weight="600">ex_branch_taken</text>
+<rect x="408" y="209" width="104" height="16" fill="#fce9e9"/>
+<path d="M200,225 L304,225 L304,225 L408,225 L408,209 L512,209 L512,225 L616,225 L616,225 L720,225 L720,225 L824,225 L824,225 L928,225 L928,225 L1032,225 L1032,225 L1136,225 L1136,225 L1240,225 L1240,225 L1344,225 L1344,225 L1448,225 L1448,225 L1552,225 L1552,225 L1656,225" fill="none" stroke="#d03f3f" stroke-width="1.8"/>
+<line x1="16" y1="262" x2="1666" y2="262" stroke="#f1f2f5"/>
+<text x="16" y="251.0" fill="#39414f" font-weight="600">ex_jump</text>
+<rect x="928" y="239" width="104" height="16" fill="#fce9e9"/>
+<rect x="1344" y="239" width="104" height="16" fill="#fce9e9"/>
+<path d="M200,255 L304,255 L304,255 L408,255 L408,255 L512,255 L512,255 L616,255 L616,255 L720,255 L720,255 L824,255 L824,255 L928,255 L928,239 L1032,239 L1032,255 L1136,255 L1136,255 L1240,255 L1240,255 L1344,255 L1344,239 L1448,239 L1448,255 L1552,255 L1552,255 L1656,255" fill="none" stroke="#d03f3f" stroke-width="1.8"/>
+<line x1="16" y1="292" x2="1666" y2="292" stroke="#f1f2f5"/>
+<text x="16" y="281.0" fill="#39414f" font-weight="600">flush / redirect</text>
+<rect x="408" y="269" width="104" height="16" fill="#fce9e9"/>
+<rect x="928" y="269" width="104" height="16" fill="#fce9e9"/>
+<rect x="1344" y="269" width="104" height="16" fill="#fce9e9"/>
+<path d="M200,285 L304,285 L304,285 L408,285 L408,269 L512,269 L512,285 L616,285 L616,285 L720,285 L720,285 L824,285 L824,285 L928,285 L928,269 L1032,269 L1032,285 L1136,285 L1136,285 L1240,285 L1240,285 L1344,285 L1344,269 L1448,269 L1448,285 L1552,285 L1552,285 L1656,285" fill="none" stroke="#d03f3f" stroke-width="1.8"/>
+<line x1="16" y1="322" x2="1666" y2="322" stroke="#f1f2f5"/>
+<text x="16" y="311.0" fill="#39414f" font-weight="600">ex_target</text>
+<text x="190" y="311.0" text-anchor="end" fill="#9aa1ad" font-size="10.5">next_pc_unit</text>
+<path d="M201.5,307.0 L206.5,299 L401.5,299 L406.5,307.0 L401.5,315 L206.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="304.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">—</text>
+<path d="M409.5,307.0 L414.5,299 L505.5,299 L510.5,307.0 L505.5,315 L414.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="460.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x34</text>
+<path d="M513.5,307.0 L518.5,299 L713.5,299 L718.5,307.0 L713.5,315 L518.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="616.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">—</text>
+<path d="M721.5,307.0 L726.5,299 L817.5,299 L822.5,307.0 L817.5,315 L726.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="772.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x38</text>
+<path d="M825.5,307.0 L830.5,299 L921.5,299 L926.5,307.0 L921.5,315 L830.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="876.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">—</text>
+<path d="M929.5,307.0 L934.5,299 L1025.5,299 L1030.5,307.0 L1025.5,315 L934.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="980.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x54</text>
+<path d="M1033.5,307.0 L1038.5,299 L1337.5,299 L1342.5,307.0 L1337.5,315 L1038.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="1188.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">—</text>
+<path d="M1345.5,307.0 L1350.5,299 L1441.5,299 L1446.5,307.0 L1441.5,315 L1350.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="1396.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x40</text>
+<path d="M1449.5,307.0 L1454.5,299 L1649.5,299 L1654.5,307.0 L1649.5,315 L1454.5,315 Z" fill="#f3f5f8" stroke="#4a5466" stroke-width="1.2"/>
+<text x="1552.0" y="311.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">—</text>
+<line x1="16" y1="352" x2="1666" y2="352" stroke="#f1f2f5"/>
+<text x="16" y="341.0" fill="#39414f" font-weight="600">pc_next</text>
+<text x="190" y="341.0" text-anchor="end" fill="#9aa1ad" font-size="10.5">pipeline_control</text>
+<path d="M201.5,337.0 L206.5,329 L297.5,329 L302.5,337.0 L297.5,345 L206.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="252.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x2C</text>
+<path d="M305.5,337.0 L310.5,329 L401.5,329 L406.5,337.0 L401.5,345 L310.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="356.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x30</text>
+<path d="M409.5,337.0 L414.5,329 L505.5,329 L510.5,337.0 L505.5,345 L414.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="460.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x34</text>
+<path d="M513.5,337.0 L518.5,329 L609.5,329 L614.5,337.0 L609.5,345 L518.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="564.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x38</text>
+<path d="M617.5,337.0 L622.5,329 L713.5,329 L718.5,337.0 L713.5,345 L622.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="668.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x3C</text>
+<path d="M721.5,337.0 L726.5,329 L817.5,329 L822.5,337.0 L817.5,345 L726.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="772.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x40</text>
+<path d="M825.5,337.0 L830.5,329 L921.5,329 L926.5,337.0 L921.5,345 L830.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="876.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x44</text>
+<path d="M929.5,337.0 L934.5,329 L1025.5,329 L1030.5,337.0 L1025.5,345 L934.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="980.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x54</text>
+<path d="M1033.5,337.0 L1038.5,329 L1129.5,329 L1134.5,337.0 L1129.5,345 L1038.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1084.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x58</text>
+<path d="M1137.5,337.0 L1142.5,329 L1233.5,329 L1238.5,337.0 L1233.5,345 L1142.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1188.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x5C</text>
+<path d="M1241.5,337.0 L1246.5,329 L1337.5,329 L1342.5,337.0 L1337.5,345 L1246.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1292.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x60</text>
+<path d="M1345.5,337.0 L1350.5,329 L1441.5,329 L1446.5,337.0 L1441.5,345 L1350.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1396.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x40</text>
+<path d="M1449.5,337.0 L1454.5,329 L1545.5,329 L1550.5,337.0 L1545.5,345 L1454.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1500.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x44</text>
+<path d="M1553.5,337.0 L1558.5,329 L1649.5,329 L1654.5,337.0 L1649.5,345 L1558.5,345 Z" fill="#e7effc" stroke="#2c6bd9" stroke-width="1.2"/>
+<text x="1604.0" y="341.0" text-anchor="middle" fill="#1b2230" font-family="Cascadia Mono, Consolas, monospace" font-size="11">0x48</text>
+<circle cx="24" cy="374" r="8" fill="#1b2230"/><text x="24" y="378" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">1</text>
+<text x="40" y="378" fill="#39414f"><tspan font-weight="650">Cycle 13: </tspan>beq x7, x8 is taken in EX. The two instructions behind it (✕, at 0x2C and 0x30) are flushed, and fetch jumps to 0x34.</text>
+<circle cx="24" cy="396" r="8" fill="#1b2230"/><text x="24" y="400" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">2</text>
+<text x="40" y="400" fill="#39414f"><tspan font-weight="650">Cycle 14: </tspan>Two bubbles move through ID and EX: the 2-cycle branch penalty.</text>
+<circle cx="24" cy="418" r="8" fill="#1b2230"/><text x="24" y="422" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">3</text>
+<text x="40" y="422" fill="#39414f"><tspan font-weight="650">Cycle 16: </tspan>bne x7, x8 is not taken: no flush, the pipeline carries on.</text>
+<circle cx="24" cy="440" r="8" fill="#1b2230"/><text x="24" y="444" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">4</text>
+<text x="40" y="444" fill="#39414f"><tspan font-weight="650">Cycle 18: </tspan>jal x11, func jumps in EX: flush again, fetch restarts at 0x54, and x11 gets the return address 0x40.</text>
+<circle cx="24" cy="462" r="8" fill="#1b2230"/><text x="24" y="466" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">5</text>
+<text x="40" y="466" fill="#39414f"><tspan font-weight="650">Cycle 22: </tspan>jalr x0, 0(x13) returns to 0x40 using x13, forwarded one cycle earlier.</text>
+</svg>

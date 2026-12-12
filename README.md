@@ -40,7 +40,9 @@ Two pipeline registers (`IF/ID` and `ID/EX`) separate the stages. A forwarding p
                                       branch decision  -> Next PC (flush)
 ```
 
-An architecture diagram will be added to `docs/`.
+![3-stage pipelined datapath](docs/architecture/pipeline.svg)
+
+[`docs/architecture.md`](docs/architecture.md) explains each stage and also has the single-cycle datapath and the board-level diagram (CPU, UART and debugger).
 
 ### Hardware blocks
 
@@ -101,6 +103,8 @@ Both builds use the same RTL, with the register file built from flip-flops (abou
 | `hazards.s` | 19 | 27 | 0.58 us vs 0.68 us |
 | `upper.s` | 12 | 14 | 0.37 us vs 0.35 us |
 
+The waveforms in [`docs/waveforms.md`](docs/waveforms.md) show forwarding, a branch flush and a UART stall cycle by cycle.
+
 Every taken branch or jump costs the pipeline 2 extra cycles, because branches resolve in EX and the two instructions behind them are flushed. On the branch-heavy programs that penalty outweighs the 22% faster clock; on `upper.s`, which has only one taken jump, the faster clock wins. Resolving branches in ID, or adding branch prediction, is the next step to make the pipeline win.
 
 ---
@@ -144,7 +148,8 @@ Rebuild the page after any change with `py scripts/make_viewer.py`.
 - [x] Cycle-by-cycle program viewer for both CPUs (`trace_tb.v`, `scripts/make_viewer.py`, `docs/program_viewer.html`) — 12/12/2026
 - [x] Live board debugger: `uart_rx.v` (17 checks), `debug_controller.v` (53 checks), trace bus on the pipeline, whole-board testbench with 0 mismatches over 4 programs, Web Serial live mode in the viewer — 12/12/2026
 - [x] Live board debugger demonstrated on the Tang Nano 20K: Fibonacci stepped cycle by cycle from the browser — 12/12/2026
-- [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
+- [x] Pipeline waveforms for forwarding, branch flushes and the UART stall, drawn from simulation (`docs/waveforms.md`, `scripts/make_waveforms.py`) — 12/12/2026
+- [x] Architecture diagrams for the pipeline, the single-cycle CPU and the board, labelled with the RTL signal names (`docs/architecture.md`, `scripts/make_diagrams.py`) — 12/12/2026
 - [ ] Final project report and interview practice — Planned
 
 ---
