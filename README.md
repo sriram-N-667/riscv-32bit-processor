@@ -4,6 +4,8 @@ A 32-bit RISC-V (RV32I) processor designed from scratch in Verilog, verified wit
 
 **Status:** in progress. Every finished block below has its own testbench and was pushed only after it passed.
 
+**Project report:** [`docs/final_report.md`](docs/final_report.md) covers the design, verification, FPGA results and lessons learned in one document.
+
 ---
 
 ## Goals
@@ -150,7 +152,8 @@ Rebuild the page after any change with `py scripts/make_viewer.py`.
 - [x] Live board debugger demonstrated on the Tang Nano 20K: Fibonacci stepped cycle by cycle from the browser — 12/12/2026
 - [x] Pipeline waveforms for forwarding, branch flushes and the UART stall, drawn from simulation (`docs/waveforms.md`, `scripts/make_waveforms.py`) — 12/12/2026
 - [x] Architecture diagrams for the pipeline, the single-cycle CPU and the board, labelled with the RTL signal names (`docs/architecture.md`, `scripts/make_diagrams.py`) — 12/12/2026
-- [ ] Final project report and interview practice — Planned
+- [x] Final project report: design, verification results (402 unit checks, 8 programs), synthesis and performance, bug log, future work (`docs/final_report.md`) — 12/12/2026
+- [ ] Interview practice — Planned
 
 ---
 

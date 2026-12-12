@@ -158,7 +158,7 @@ def pipeline():
     g.dot(414, 375)
     g.wire([(414, 375), (414, 499), (434, 499)])
     g.wire([(499, 345), (499, 198)], label="opcode, funct3/7", at=(505, 300))
-    g.wire([(564, 169), (836, 169)], CTRL, label="16 control signals", at=(690, 163))
+    g.wire([(564, 169), (836, 169)], CTRL, label="10 control signals + funct3", at=(640, 163))
     g.box(604, 300, 132, 150, "Register file", "register_file")
     g.text(670, 400, "32 × 32-bit", 11, INK, "middle")
     g.text(608, 334, "rs1", 9, MUTED)
@@ -340,7 +340,7 @@ def board():
     g.band(16, 72, 1228, 490, "Tang Nano 20K", ("#5b6472", "#f6f7f9"))
     g.band(36, 108, 940, 438, "GW2AR-18 FPGA", (IFC[0], "#ffffff"), outline=True)
 
-    g.box(60, 150, 160, 60, "Power-on reset", "por_cnt (16 clocks)", title_size=12.5)
+    g.box(60, 150, 160, 60, "Power-on reset", "por_cnt (15 clocks)", title_size=12.5)
     g.text(60, 250, "27 MHz clock", 11.5, INK, weight=600)
     g.text(60, 266, "drives every block", 10.5, MUTED)
     g.box(260, 140, 280, 200, "RV32I CPU", "riscv_pipeline", color=(IFC[0], IFC[1]), title_size=15)
