@@ -153,7 +153,6 @@ Rebuild the page after any change with `py scripts/make_viewer.py`.
 - [x] Pipeline waveforms for forwarding, branch flushes and the UART stall, drawn from simulation (`docs/waveforms.md`, `scripts/make_waveforms.py`) — 12/12/2026
 - [x] Architecture diagrams for the pipeline, the single-cycle CPU and the board, labelled with the RTL signal names (`docs/architecture.md`, `scripts/make_diagrams.py`) — 12/12/2026
 - [x] Final project report: design, verification results (402 unit checks, 8 programs), synthesis and performance, bug log, future work (`docs/final_report.md`) — 12/12/2026
-- [ ] Interview practice — Planned
 
 ---
 
