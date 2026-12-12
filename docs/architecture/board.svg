@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="610" viewBox="0 0 1480 610" font-family="Segoe UI, system-ui, sans-serif" font-size="12">
+<defs><marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#39414f"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6a4bc4"/></marker><marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0367f"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d03f3f"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+<rect width="1480" height="610" fill="#ffffff"/>
+<text x="24" y="30" font-size="17" font-weight="700" fill="#1b2230">On the board  (tang_nano_20k_top.v)</text>
+<text x="24" y="50" font-size="12.5" fill="#697282">The CPU, the UART that prints its output, and the debugger that can reset, freeze, step and read the CPU from a browser.</text>
+<rect x="16" y="72" width="1228" height="490" rx="14" fill="#f6f7f9"/>
+<text x="30" y="94" font-size="13" fill="#5b6472" text-anchor="start" font-weight="700">Tang Nano 20K</text>
+<rect x="36" y="108" width="940" height="438" rx="14" fill="#ffffff" stroke="#2c6bd9" stroke-width="1.4"/>
+<text x="50" y="130" font-size="13" fill="#2c6bd9" text-anchor="start" font-weight="700">GW2AR-18 FPGA</text>
+<rect x="60" y="150" width="160" height="60" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
+<text x="140.0" y="178.0" font-size="12.5" fill="#1b2230" text-anchor="middle" font-weight="650">Power-on reset</text>
+<text x="140.0" y="194.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">por_cnt (16 clocks)</text>
+<text x="60" y="250" font-size="11.5" fill="#1b2230" text-anchor="start" font-weight="600">27 MHz clock</text>
+<text x="60" y="266" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400">drives every block</text>
+<rect x="260" y="140" width="280" height="200" rx="8" fill="#eef4fe" stroke="#2c6bd9" stroke-width="1.6"/>
+<text x="400.0" y="238.0" font-size="15" fill="#1b2230" text-anchor="middle" font-weight="650">RV32I CPU</text>
+<text x="400.0" y="254.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">riscv_pipeline</text>
+<text x="400" y="290" font-size="11.5" fill="#1b2230" text-anchor="middle" font-weight="400">3-stage pipeline</text>
+<text x="400" y="308" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400">program ROM: hello.hex / fibonacci.hex</text>
+<path d="M220,180 L260,180" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="222" y="174" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">reset</text>
+<rect x="596" y="150" width="170" height="64" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
+<text x="681.0" y="180.0" font-size="12.5" fill="#1b2230" text-anchor="middle" font-weight="650">IO decode</text>
+<text x="681.0" y="196.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">addr == 0xFFFFFF00</text>
+<path d="M540,182 L596,182" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="546" y="176" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">io_we</text>
+<path d="M806,140 L830,150 L830,214 L806,224 Z" fill="#ffffff" stroke="#39414f" stroke-width="1.5"/>
+<text x="809" y="163.5" font-size="8.5" fill="#697282" text-anchor="start" font-weight="400">cpu</text>
+<text x="809" y="209.5" font-size="8.5" fill="#697282" text-anchor="start" font-weight="400">dbg</text>
+<text x="818.0" y="134" font-size="10" fill="#6a4bc4" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">debug_mode</text>
+<path d="M766,160 L806,160" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="770" y="154" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">byte</text>
+<rect x="866" y="150" width="92" height="64" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
+<text x="912.0" y="180.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">UART TX</text>
+<text x="912.0" y="196.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">uart_tx</text>
+<path d="M830,182 L866,182" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<path d="M958,182 L1070,182" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="966" y="176" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">uart_tx  (pin 69)</text>
+<rect x="866" y="430" width="92" height="64" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
+<text x="912.0" y="460.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">UART RX</text>
+<text x="912.0" y="476.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">uart_rx</text>
+<path d="M1070,462 L958,462" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="966" y="456" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">uart_rx  (pin 70)</text>
+<rect x="570" y="400" width="230" height="110" rx="8" fill="#f5f2fd" stroke="#6a4bc4" stroke-width="1.6"/>
+<text x="685.0" y="453.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">Debug controller</text>
+<text x="685.0" y="469.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">debug_controller</text>
+<text x="685" y="490" font-size="10.5" fill="#1b2230" text-anchor="middle" font-weight="400">R reset · S step · P packet · G go</text>
+<path d="M866,462 L800,462" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="806" y="456" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">rx byte</text>
+<path d="M750,400 L750,206 L806,206" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
+<text x="756" y="320" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">42-byte packet</text>
+<path d="M912,214 L912,296 L556,296 L556,420" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<circle cx="556" cy="420" r="3.2" fill="#c2410c"/>
+<path d="M912,296 L912,370 L780,370 L780,400" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#as)" stroke-linejoin="round"/>
+<circle cx="912" cy="296" r="3.2" fill="#c2410c"/>
+<text x="918" y="262" font-size="10.5" fill="#c2410c" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">busy</text>
+<text x="786" y="388" font-size="10" fill="#c2410c" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">tx_busy</text>
+<path d="M570,420 L480,420 L480,340" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#as)" stroke-linejoin="round"/>
+<text x="232" y="384" font-size="10.5" fill="#c2410c" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">stall_in = debug_mode ? cpu_freeze : (UART store &amp;&amp; busy)</text>
+<path d="M570,446 L330,446 L330,340" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
+<text x="340" y="440" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">cpu_reset</text>
+<path d="M400,340 L400,490 L570,490" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
+<text x="232" y="530" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">trace: 288 bits of pipeline state (PCs, instructions, forwarding, flush, results)</text>
+<rect x="60" y="420" width="150" height="56" rx="8" fill="#fdf6e7" stroke="#b57a0c" stroke-width="1.6"/>
+<text x="135.0" y="446.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">LED 0</text>
+<text x="135.0" y="462.0" font-size="10.5" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">on = debug mode</text>
+<path d="M570,470 L250,470 L250,448 L210,448" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
+<text x="256" y="464" font-size="10.5" fill="#6a4bc4" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">debug_mode</text>
+<rect x="1070" y="140" width="150" height="360" rx="8" fill="#ffffff" stroke="#39414f" stroke-width="1.6"/>
+<text x="1145.0" y="318.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">USB-UART</text>
+<text x="1145.0" y="334.0" font-size="9.98" fill="#697282" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">BL616 chip on the board</text>
+<text x="1145" y="360" font-size="11" fill="#1b2230" text-anchor="middle" font-weight="400">115200 baud, 8N1</text>
+<path d="M1220,320 L1290,320" fill="none" stroke="#39414f" stroke-width="3" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="1230" y="312" font-size="10.5" fill="#697282" text-anchor="start" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">USB-C</text>
+<rect x="1290" y="160" width="170" height="320" rx="8" fill="#ffffff" stroke="#1b2230" stroke-width="1.6"/>
+<text x="1375.0" y="324.0" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="650">Computer</text>
+<text x="1375" y="350" font-size="10.5" fill="#1b2230" text-anchor="middle" font-weight="400" font-family="Cascadia Mono, Consolas, monospace">program_viewer.html</text>
+<text x="1375" y="368" font-size="11" fill="#697282" text-anchor="middle" font-weight="400">Live board mode</text>
+<text x="1375" y="386" font-size="11" fill="#697282" text-anchor="middle" font-weight="400">(Web Serial, Chrome or Edge)</text>
+<text x="1375" y="404" font-size="11" fill="#697282" text-anchor="middle" font-weight="400"></text>
+<text x="1375" y="422" font-size="11" fill="#1b2230" text-anchor="middle" font-weight="400">or any serial terminal</text>
+<text x="1375" y="440" font-size="11" fill="#697282" text-anchor="middle" font-weight="400">for the hello.s output</text>
+<path d="M40,584 L74,584" fill="none" stroke="#39414f" stroke-width="1.6" marker-end="url(#aw)" stroke-linejoin="round"/>
+<text x="84" y="588" font-size="11.5" fill="#1b2230" text-anchor="start" font-weight="400">data</text>
+<path d="M200,584 L234,584" fill="none" stroke="#6a4bc4" stroke-width="1.6" marker-end="url(#ac)" stroke-linejoin="round"/>
+<text x="244" y="588" font-size="11.5" fill="#1b2230" text-anchor="start" font-weight="400">debugger</text>
+<path d="M380,584 L414,584" fill="none" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#as)" stroke-linejoin="round"/>
+<text x="424" y="588" font-size="11.5" fill="#1b2230" text-anchor="start" font-weight="400">stall</text>
+</svg>

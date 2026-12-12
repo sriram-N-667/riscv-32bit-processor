@@ -40,7 +40,9 @@ Two pipeline registers (`IF/ID` and `ID/EX`) separate the stages. A forwarding p
                                       branch decision  -> Next PC (flush)
 ```
 
-An architecture diagram will be added to `docs/`.
+![3-stage pipelined datapath](docs/architecture/pipeline.svg)
+
+[`docs/architecture.md`](docs/architecture.md) explains each stage and also has the single-cycle datapath and the board-level diagram (CPU, UART and debugger).
 
 ### Hardware blocks
 
@@ -147,7 +149,7 @@ Rebuild the page after any change with `py scripts/make_viewer.py`.
 - [x] Live board debugger: `uart_rx.v` (17 checks), `debug_controller.v` (53 checks), trace bus on the pipeline, whole-board testbench with 0 mismatches over 4 programs, Web Serial live mode in the viewer — 12/12/2026
 - [x] Live board debugger demonstrated on the Tang Nano 20K: Fibonacci stepped cycle by cycle from the browser — 12/12/2026
 - [x] Pipeline waveforms for forwarding, branch flushes and the UART stall, drawn from simulation (`docs/waveforms.md`, `scripts/make_waveforms.py`) — 12/12/2026
-- [ ] Architecture diagram in `docs/` — Planned
+- [x] Architecture diagrams for the pipeline, the single-cycle CPU and the board, labelled with the RTL signal names (`docs/architecture.md`, `scripts/make_diagrams.py`) — 12/12/2026
 - [ ] Final project report and interview practice — Planned
 
 ---
