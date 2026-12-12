@@ -4,7 +4,8 @@ module riscv_pipeline(
     input stall_in,
     output io_we,
     output [31:0] io_addr,
-    output [31:0] io_wdata
+    output [31:0] io_wdata,
+    output [287:0] trace
     );
 
 parameter INIT_FILE ="programs/test_program.hex";
@@ -45,7 +46,7 @@ control_unit u_ctrl(.opcode(opcode),.funct3(funct3),.funct7(funct7),.reg_write(r
                     .mem_read(mem_read),.mem_write(mem_write),.result_src(result_src),.branch(branch),.jump(jump),.jalr(jalr),
                     .alu_a_src(alu_a_src));
 immediate_generator u_imm(.instruction(id_instr),.imm(imm));
-register_file u_rf(.clk(clk),.reg_write(ex_reg_write & ~stall),.rd(ex_rd),.rs1(rs1),.rs2(rs2),.write_data(wb_data),
+register_file u_rf(.clk(clk),.clear(reset),.reg_write(ex_reg_write & ~stall),.rd(ex_rd),.rs1(rs1),.rs2(rs2),.write_data(wb_data),
                    .read_data1(rf_rd1),.read_data2(rf_rd2));
 forwarding_unit u_fwd(.id_rs1(rs1),.id_rs2(rs2),.ex_rd(ex_rd),.ex_reg_write(ex_reg_write),
                       .forward_a(forward_a),.forward_b(forward_b));
@@ -80,5 +81,11 @@ hazard_unit u_haz(.stall_in(stall_in),.ex_branch_taken(ex_branch_taken),.ex_jump
 assign io_we    = ex_mem_write & alu_result[31];
 assign io_addr  = alu_result;
 assign io_wdata = ex_rs2_data;
+
+wire [7:0] trace_flags = {ex_jump, ex_mem_write & alu_result[31], ex_branch, ex_mem_write, ex_reg_write,
+                          ex_branch_taken | ex_jump, forward_b, forward_a};
+assign trace = {ex_target, ex_rs2_data, alu_result, wb_data,
+                3'b0, rs2, 3'b0, rs1, 3'b0, ex_rd, trace_flags,
+                ex_pc, id_pc, instr_f, pc};
 
 endmodule

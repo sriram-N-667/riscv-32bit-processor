@@ -105,6 +105,16 @@ Every taken branch or jump costs the pipeline 2 extra cycles, because branches r
 
 ---
 
+## Program viewer and live board debugger
+
+[`docs/program_viewer.html`](docs/program_viewer.html) steps through every test program cycle by cycle on both CPUs: the instruction in each pipeline stage, forwarding, branch flushes, register and memory writes, and the pipeline diagram. Open it in a browser; it works offline.
+
+In **live mode** the pipeline data comes from the Tang Nano itself. A debug controller on the FPGA freezes the CPU, lets one clock edge through for each step command from the PC, and sends that cycle's state back over the USB UART. The page reads it with Web Serial (Chrome or Edge) and checks every cycle against the simulation. Details, packet format and test results: [`docs/live_board.md`](docs/live_board.md).
+
+Rebuild the page after any change with `py scripts/make_viewer.py`.
+
+---
+
 ## Project Progress
 
 - [x] Understand RV32I architecture — 24/Nov/2026
@@ -131,6 +141,9 @@ Every taken branch or jump costs the pipeline 2 extra cycles, because branches r
 - [x] LUI and AUIPC in both CPUs (ALU input-A mux; `upper.s`, 10 checks, added to `compare_tb.v`) — 11/12/2026
 - [x] Synthesis report with Gowin: area, Fmax and critical path for both CPUs (`docs/synthesis_report.md`) — 11/12/2026
 - [x] Gowin place-and-route report and bitstream for both CPUs (see Single-cycle vs pipeline) — 10/12/2026
+- [x] Cycle-by-cycle program viewer for both CPUs (`trace_tb.v`, `scripts/make_viewer.py`, `docs/program_viewer.html`) — 12/12/2026
+- [x] Live board debugger: `uart_rx.v` (17 checks), `debug_controller.v` (53 checks), trace bus on the pipeline, whole-board testbench with 0 mismatches over 4 programs, Web Serial live mode in the viewer — 12/12/2026
+- [x] Live board debugger demonstrated on the Tang Nano 20K: Fibonacci stepped cycle by cycle from the browser — 12/12/2026
 - [ ] Waveform screenshots and architecture diagram in `docs/` — Planned
 - [ ] Final project report and interview practice — Planned
 

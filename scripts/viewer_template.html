@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RV32I program viewer: single-cycle vs 3-stage pipeline</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --line: #e2e5ea;
+    --text: #1b2230;
+    --muted: #697282;
+    --faint: #9aa1ad;
+    --sc: #6a4bc4;
+    --sc-soft: #efeafc;
+    --if: #2c6bd9;
+    --if-soft: #e7effc;
+    --id: #b57a0c;
+    --id-soft: #fbf1dc;
+    --ex: #18925a;
+    --ex-soft: #e2f4ea;
+    --fw: #c0367f;
+    --fw-soft: #fbe8f2;
+    --flush: #d03f3f;
+    --flush-soft: #fce9e9;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+  button, select { font: inherit; color: inherit; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 12px 20px 10px;
+  }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 450; }
+  .spacer { flex: 1; }
+  select {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    font-weight: 600;
+  }
+  .controls { display: flex; gap: 4px; }
+  .controls button {
+    min-width: 36px; height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+  }
+  .controls button:hover { background: var(--bg); }
+  .controls button.primary { background: var(--text); color: #fff; border-color: var(--text); min-width: 74px; }
+  .cycle-read { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 150px; }
+  .cycle-read small { color: var(--muted); font-weight: 450; }
+  input[type=range] { flex: 1; min-width: 220px; accent-color: var(--text); }
+
+  .progress { display: grid; grid-template-columns: 96px 1fr 190px; gap: 4px 10px; align-items: center; margin-top: 10px; font-size: 12px; }
+  .track { position: relative; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+  .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+  .track .run { position: absolute; top: 0; bottom: 0; border-radius: 5px; opacity: 0.25; }
+  .track .now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
+
+  main { padding: 16px 20px 28px; display: grid; gap: 16px; grid-template-columns: minmax(360px, 1.05fr) minmax(430px, 1.35fr) minmax(270px, 0.8fr); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  .panel > h2 {
+    margin: 0; padding: 10px 14px; font-size: 12px; font-weight: 650; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel > h2 .tag { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .wide { grid-column: 1 / -1; }
+
+  details.about { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  details.about summary { cursor: pointer; font-weight: 600; }
+  details.about summary span { font-weight: 450; color: var(--muted); }
+  details.about pre { margin: 10px 0 2px; font: 12.5px/1.5 var(--mono); color: #39414f; white-space: pre-wrap; }
+
+  /* listing */
+  .listing { max-height: 640px; overflow: auto; }
+  .listing table { width: 100%; border-collapse: collapse; font: 12.5px/1.35 var(--mono); }
+  .listing td { padding: 4px 8px; border-bottom: 1px solid #f0f1f4; vertical-align: top; white-space: nowrap; }
+  .listing td.addr { color: var(--faint); width: 1%; }
+  .listing td.marks { width: 1%; padding-right: 2px; }
+  .listing td.code { width: 1%; padding-right: 14px; }
+  .listing td.note { color: var(--muted); font-family: var(--sans); font-size: 12px; white-space: normal; min-width: 120px; }
+  .listing tr.at-ex td { background: var(--ex-soft); }
+  .listing tr.at-sc td.code { box-shadow: inset 3px 0 0 var(--sc); }
+  .pill {
+    display: inline-block; min-width: 24px; padding: 0 5px; margin-right: 3px; border-radius: 4px;
+    font: 600 10.5px/17px var(--sans); text-align: center; color: #fff;
+  }
+  .pill.SC { background: var(--sc); }
+  .pill.IF { background: var(--if); }
+  .pill.ID { background: var(--id); }
+  .pill.EX { background: var(--ex); }
+  .pill.ghost { background: transparent; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 8px 14px; border-top: 1px solid var(--line); }
+
+  /* CPU cards */
+  .cpu { padding: 14px; }
+  .cpu-col { display: grid; gap: 16px; align-content: start; }
+  .status { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .status b { color: var(--text); }
+  .stage {
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0;
+    background: var(--panel); position: relative;
+  }
+  .stage .lab { font: 650 11px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
+  .stage .lab .what { color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .stage .ins { font: 600 13px/1.3 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage .pc { font: 11.5px var(--mono); color: var(--faint); margin-top: 2px; }
+  .stage.SC { border-color: var(--sc); background: var(--sc-soft); }
+  .stage.SC .lab { color: var(--sc); }
+  .stage.IF { border-color: var(--if); background: var(--if-soft); }
+  .stage.IF .lab { color: var(--if); }
+  .stage.ID { border-color: var(--id); background: var(--id-soft); }
+  .stage.ID .lab { color: var(--id); }
+  .stage.EX { border-color: var(--ex); background: var(--ex-soft); }
+  .stage.EX .lab { color: var(--ex); }
+  .stage.bubble { border-style: dashed; border-color: #c8ccd4; background: repeating-linear-gradient(135deg, #fafbfc 0 6px, #f1f3f6 6px 12px); }
+  .stage.bubble .ins { color: var(--faint); font-family: var(--sans); font-weight: 500; }
+  .stage .badge {
+    margin-left: auto; font: 650 10px/16px var(--sans); text-transform: none; letter-spacing: 0;
+    color: var(--flush); background: var(--flush-soft); border: 1px solid var(--flush); border-radius: 4px; padding: 0 5px;
+  }
+  .stage.killed .what { display: none; }
+  .stage.killed .ins { text-decoration: line-through; text-decoration-color: var(--flush); }
+  .stage.halt { border-color: var(--text); background: var(--bg); }
+  .pipe { display: grid; grid-template-columns: 1fr 18px 1fr 18px 1fr; align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 16px; }
+  .effects { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .effects li { font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+  .effects li .k {
+    flex: none; font: 650 10.5px/17px var(--sans); text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 0 6px; border-radius: 4px; background: var(--bg); color: var(--muted);
+  }
+  .effects li .k.w { background: var(--ex-soft); color: var(--ex); }
+  .effects li .k.m { background: var(--if-soft); color: var(--if); }
+  .effects li .k.b { background: var(--id-soft); color: var(--id); }
+  .effects li .k.f { background: var(--fw-soft); color: var(--fw); }
+  .effects li .k.x { background: var(--flush-soft); color: var(--flush); }
+  .effects li .k.h { background: var(--text); color: #fff; }
+  .explain { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+  .explain.fw { background: var(--fw-soft); border-left: 3px solid var(--fw); }
+  .explain.flush { background: var(--flush-soft); border-left: 3px solid var(--flush); }
+  .explain.bub { background: var(--bg); border-left: 3px solid var(--faint); }
+  .explain + .explain { margin-top: 8px; }
+  .explain b { font-weight: 650; }
+
+  /* registers */
+  .regs { max-height: 560px; overflow: auto; }
+  .regs table { width: 100%; border-collapse: collapse; font: 12.5px/1.3 var(--mono); }
+  .regs th { position: sticky; top: 0; background: var(--panel); text-align: left; font: 600 11px var(--sans); color: var(--muted); padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .regs td { padding: 4px 10px; border-bottom: 1px solid #f0f1f4; white-space: nowrap; }
+  .regs td.r { color: var(--muted); }
+  .regs td.r small { color: var(--faint); font-family: var(--sans); }
+  .regs td small.dec { display: block; color: var(--faint); font-size: 11px; }
+  .regs td.just-sc { background: var(--sc-soft); box-shadow: inset 2px 0 0 var(--sc); }
+  .regs td.just-pl { background: var(--ex-soft); box-shadow: inset 2px 0 0 var(--ex); }
+  .regs td.zero { color: var(--faint); }
+  .match { margin: 10px 12px 12px; padding: 9px 11px; border-radius: 8px; font-size: 13px; background: var(--ex-soft); color: #0f6b40; border: 1px solid #b9e2cb; }
+  .match.wait { background: var(--bg); color: var(--muted); border-color: var(--line); }
+  .mem table { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); }
+  .mem td, .mem th { padding: 4px 10px; border-bottom: 1px solid #f0f1f4; text-align: left; }
+  .mem th { font: 600 11px var(--sans); color: var(--muted); }
+  .mem .empty { padding: 10px 12px; color: var(--faint); font-size: 12.5px; }
+
+  /* pipeline diagram */
+  .diagram-wrap { overflow: auto; max-height: 430px; }
+  table.diagram { border-collapse: separate; border-spacing: 0; font: 11px var(--mono); }
+  table.diagram th, table.diagram td { height: 22px; min-width: 26px; text-align: center; border-right: 1px solid #f0f1f4; border-bottom: 1px solid #f0f1f4; padding: 0; }
+  table.diagram thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; color: var(--faint); font-weight: 500; cursor: pointer; }
+  table.diagram thead th:hover { color: var(--text); }
+  table.diagram .rowlab { position: sticky; left: 0; background: var(--panel); z-index: 1; text-align: left; padding: 0 12px 0 10px; white-space: nowrap; color: #39414f; min-width: 250px; border-right: 1px solid var(--line); }
+  table.diagram thead .rowlab { z-index: 3; }
+  table.diagram .rowlab .a { color: var(--faint); margin-right: 8px; }
+  table.diagram td.s { color: #fff; font: 650 10px var(--sans); cursor: pointer; }
+  table.diagram td.s.IF { background: var(--if); }
+  table.diagram td.s.ID { background: var(--id); }
+  table.diagram td.s.EX { background: var(--ex); }
+  table.diagram td.s.dead { background: repeating-linear-gradient(135deg, #f3c9c9 0 4px, #fbe6e6 4px 8px); color: var(--flush); }
+  table.diagram tr.killed .rowlab { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--flush); }
+  table.diagram .cur { box-shadow: inset 0 0 0 9999px rgba(27, 34, 48, 0.07); }
+  table.diagram thead th.cur { color: #fff; background: var(--text); box-shadow: none; }
+  table.diagram tr.ex-now .rowlab { background: var(--ex-soft); font-weight: 650; }
+  .diag-note { padding: 8px 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); }
+
+  @media (max-width: 1250px) {
+    main { grid-template-columns: 1fr 1fr; }
+    .regs-col { grid-column: 1 / -1; }
+  }
+  @media (max-width: 820px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .boardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; }
+  .boardbar button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+  .boardbar button:hover:not(:disabled) { background: var(--bg); }
+  .boardbar button:disabled { opacity: 0.45; cursor: default; }
+  .boardbar button.connect { background: #c2410c; border-color: #c2410c; color: #fff; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; height: 28px; }
+  .seg button.on { background: var(--text); color: #fff; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c8ccd4; flex: none; }
+  .dot.live { background: #e0442e; box-shadow: 0 0 0 3px rgba(224, 68, 46, 0.18); }
+  .dot.ok { background: var(--ex); }
+  .uart-text { font-family: var(--mono); color: var(--text); background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+  .explain.ok { background: var(--ex-soft); border-left: 3px solid var(--ex); }
+  .explain.bad { background: var(--flush-soft); border-left: 3px solid var(--flush); }
+  .src-badge { font: 650 10.5px/18px var(--sans); padding: 0 7px; border-radius: 9px; text-transform: none; letter-spacing: 0; }
+  .src-badge.sim { background: var(--bg); color: var(--muted); }
+  .src-badge.board { background: #fde7e2; color: #c2410c; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>RV32I program viewer <span>single-cycle vs 3-stage pipeline, cycle by cycle</span></h1>
+    <div class="spacer"></div>
+    <select id="prog" aria-label="Program"></select>
+  </div>
+  <div class="bar" style="margin-top:10px">
+    <div class="controls">
+      <button id="first" title="First cycle (Home)">⏮</button>
+      <button id="prev" title="Previous cycle (←)">◀</button>
+      <button id="play" class="primary" title="Play / pause (Space)">▶ Play</button>
+      <button id="next" title="Next cycle (→)">▶</button>
+      <button id="last" title="Last cycle (End)">⏭</button>
+    </div>
+    <select id="speed" aria-label="Speed">
+      <option value="1000">1 cycle/s</option>
+      <option value="500" selected>2 cycles/s</option>
+      <option value="250">4 cycles/s</option>
+      <option value="100">10 cycles/s</option>
+    </select>
+    <input type="range" id="slider" min="1" value="1" aria-label="Cycle">
+    <div class="cycle-read" id="cycleRead"></div>
+  </div>
+  <div class="boardbar">
+    <span class="chip"><span class="dot" id="liveDot"></span><b>Pipeline data:</b></span>
+    <span class="seg"><button id="srcSim" class="on">Simulation</button><button id="srcBoard" disabled>Tang Nano board</button></span>
+    <button id="connect" class="connect">Connect board</button>
+    <button id="bReset" disabled title="Reset the CPU on the board and record from cycle 1 (R)">Reset board</button>
+    <button id="bHalt" disabled title="Step the board until the program halts">Run to halt</button>
+    <button id="bFree" disabled title="Let the board run freely again (G)">Let it run</button>
+    <button id="bDisc" disabled>Disconnect</button>
+    <span class="chip" id="boardStatus">Live mode reads the real pipeline over the board's USB UART (Chrome or Edge).</span>
+  </div>
+  <div class="progress">
+    <span style="color:var(--sc);font-weight:600">Single-cycle</span>
+    <div class="track"><div class="run" id="scRun" style="background:var(--sc)"></div><div class="fill" id="scFill" style="background:var(--sc)"></div><div class="now" id="scNow"></div></div>
+    <span id="scText" class="muted"></span>
+    <span style="color:var(--ex);font-weight:600">Pipeline</span>
+    <div class="track"><div class="run" id="plRun" style="background:var(--ex)"></div><div class="fill" id="plFill" style="background:var(--ex)"></div><div class="now" id="plNow"></div></div>
+    <span id="plText" class="muted"></span>
+  </div>
+</header>
+
+<main>
+  <details class="about" id="about"><summary>About this program <span id="aboutLine"></span></summary><pre id="aboutText"></pre></details>
+
+  <section class="panel">
+    <h2>Program <span class="tag mono" id="listCount"></span></h2>
+    <div class="listing" id="listing"></div>
+    <div class="legend">
+      <span><span class="pill SC">SC</span>single-cycle</span>
+      <span><span class="pill IF">IF</span>fetch</span>
+      <span><span class="pill ID">ID</span>decode</span>
+      <span><span class="pill EX">EX</span>execute</span>
+    </div>
+  </section>
+
+  <div class="cpu-col">
+    <section class="panel">
+      <h2>Single-cycle CPU <span class="src-badge sim">simulation</span><span class="tag">one instruction per cycle, fetch to writeback</span></h2>
+      <div class="cpu" id="scCard"></div>
+    </section>
+    <section class="panel">
+      <h2>3-stage pipeline <span class="src-badge sim" id="plSrc">simulation</span><span class="tag">up to three instructions at once</span></h2>
+      <div class="cpu" id="plCard"></div>
+    </section>
+  </div>
+
+  <div class="cpu-col regs-col">
+    <section class="panel">
+      <h2>Registers <span class="tag">after this cycle</span></h2>
+      <div class="regs" id="regs"></div>
+      <div id="match"></div>
+    </section>
+    <section class="panel">
+      <h2>Data memory <span class="tag">words written so far</span></h2>
+      <div class="mem" id="mem"></div>
+    </section>
+  </div>
+
+  <section class="panel wide">
+    <h2>Pipeline diagram <span class="tag">each row is one fetched instruction; click a cycle to jump to it</span></h2>
+    <div class="diagram-wrap" id="diagramWrap"></div>
+    <div class="diag-note">
+      Read a row left to right to follow one instruction through
+      <span class="pill IF">IF</span><span class="pill ID">ID</span><span class="pill EX">EX</span>.
+      Hatched red cells are instructions fetched after a taken branch or jump and then discarded:
+      that is the 2-cycle branch penalty. Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play, <kbd>Home</kbd> <kbd>End</kbd>.
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const ABI = ["zero","ra","sp","gp","tp","t0","t1","t2","s0","s1","a0","a1","a2","a3","a4","a5",
+             "a6","a7","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","t3","t4","t5","t6"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hex = v => "0x" + (v >>> 0).toString(16).toUpperCase().padStart(8, "0");
+const hexShort = v => "0x" + (v >>> 0).toString(16).toUpperCase();
+const sgn = v => (v | 0);
+
+let P = null;          // current program
+let cycle = 1;
+let maxCycle = 1;
+let timer = null;
+let byPc = {};         // pc -> listing row
+let source = "sim";    // where the pipeline data comes from: "sim" or "board"
+let liveRaw = [];      // packets received from the board, one per cycle
+let progIndex = 0;
+let scRegs = [], plRegs = [], scMem = [], plMem = [], scUart = [], plUart = [];
+
+function insText(pc) {
+  const row = byPc[pc];
+  if (!row) return "nop";
+  return row.code.replace(/^\s*\w+:\s*/, "").replace(/\s+/g, " ").replace(/, /g, ", ").trim();
+}
+function label(pc) {
+  const row = byPc[pc];
+  const m = row && row.code.match(/^\s*(\w+):/);
+  return m ? m[1] : "";
+}
+function valText(v) {
+  const s = sgn(v);
+  return `<span class="mono">${hex(v)}</span>` + (Math.abs(s) < 100000 ? ` <span class="muted">(${s})</span>` : "");
+}
+function regName(r) { return `x${r}`; }
+
+function usesOperands(word) {
+  const op = word & 0x7F;
+  if (op === 0x33 || op === 0x63 || op === 0x23) return [true, true];
+  if (op === 0x13 || op === 0x03 || op === 0x67) return [true, false];
+  return [false, false];
+}
+
+function decodeFlags(f) {
+  return { fa: f & 1, fb: (f >> 1) & 1, flush: (f >> 2) & 1, exrw: (f >> 3) & 1,
+           exmw: (f >> 4) & 1, exbr: (f >> 5) & 1, io: (f >> 6) & 1, jump: (f >> 7) & 1 };
+}
+
+function isHalt(r) { return ((r[4] >> 7) & 1) === 1 && (r[11] >>> 0) === (r[3] >>> 0); }
+
+function derive(raw) {
+  const inst = [], pl = [];
+  let ifI = null, idI = null, exI = null, prevFlush = false;
+  raw.forEach((r, n) => {
+    const c = n + 1;
+    const [pc, word, , , flags, exrd, rs1, rs2, wb, addr, wdata, target] = r;
+    const f = decodeFlags(flags);
+    if (c === 1 || prevFlush) { idI = null; exI = null; }
+    else { exI = idI; idI = ifI; }
+    ifI = inst.length;
+    inst.push({ pc, word, cells: [], killed: null });
+    [[ifI, "IF"], [idI, "ID"], [exI, "EX"]].forEach(([k, st]) => { if (k !== null) inst[k].cells.push([c, st]); });
+    const e = { if: ifI, id: idI, ex: exI };
+    if (exI !== null) {
+      if (f.exrw && exrd !== 0) e.w = [exrd, wb];
+      if (f.exmw) e.m = [addr, wdata, f.io];
+      if (f.flush) e.t = target;
+      else if (f.exbr) e.nt = 1;
+    }
+    if (idI !== null && exI !== null) {
+      const row = byPc[inst[idI].pc];
+      const [u1, u2] = usesOperands(row ? parseInt(row.word, 16) : 0x13);
+      const fw = [];
+      if (f.fa && u1) fw.push(["rs1", rs1]);
+      if (f.fb && u2) fw.push(["rs2", rs2]);
+      if (fw.length) { e.fw = fw; e.fwv = wb; }
+    }
+    if (f.flush) {
+      e.flush = 1;
+      [ifI, idI].forEach(k => { if (k !== null) inst[k].killed = c; });
+    }
+    pl.push(e);
+    prevFlush = !!f.flush;
+  });
+  return { pl, inst };
+}
+
+function plRaw() { return source === "board" ? liveRaw : P.plraw; }
+function plEnd() { return plRaw().length; }
+function plDone() { const r = plRaw(); return r.length > 0 && isHalt(r[r.length - 1]); }
+
+function buildStates() {
+  const n = maxCycle;
+  const run = (trace, getW, getM) => {
+    const regs = [], mem = [], uart = [];
+    let r = new Array(32).fill(0), m = new Map(), u = "";
+    regs[0] = r.slice(); mem[0] = new Map(m); uart[0] = u;
+    for (let c = 1; c <= n; c++) {
+      const e = trace[c - 1];
+      if (e) {
+        const w = getW(e);
+        if (w) { r = r.slice(); r[w[0]] = w[1]; }
+        const mm = getM(e);
+        if (mm) {
+          if (mm[2]) u += String.fromCharCode(mm[1] & 0xFF);
+          else { m = new Map(m); m.set(mm[0] >>> 0, mm[1]); }
+        }
+      }
+      regs[c] = r; mem[c] = m; uart[c] = u;
+    }
+    return [regs, mem, uart];
+  };
+  [scRegs, scMem, scUart] = run(P.sc, e => e.w, e => e.m);
+  [plRegs, plMem, plUart] = run(P.pl, e => e.w, e => e.m);
+}
+
+function loadProgram(i) {
+  stop();
+  progIndex = i;
+  P = DATA[i];
+  byPc = {};
+  P.listing.forEach(r => byPc[r.pc] = r);
+  $("aboutLine").textContent = "— " + (P.header[0] || P.name);
+  $("aboutText").textContent = P.header.join("\n");
+  $("listCount").textContent = `${P.listing.length} instructions`;
+  renderListing();
+  refresh(1);
+}
+
+function refresh(at) {
+  ({ pl: P.pl, inst: P.inst } = derive(plRaw()));
+  const sh = P.halts[0], ph = plEnd();
+  maxCycle = Math.max(sh, ph, 1);
+  buildStates();
+  $("slider").max = maxCycle;
+  renderDiagram();
+  $("scRun").style.width = (100 * sh / maxCycle) + "%";
+  $("plRun").style.width = (100 * ph / maxCycle) + "%";
+  $("scText").textContent = `halts at cycle ${sh}`;
+  if (source === "sim") $("plText").textContent = `halts at cycle ${ph} (+${ph - sh})`;
+  else if (plDone()) $("plText").textContent = `board halted at cycle ${ph} (+${ph - sh})`;
+  else $("plText").textContent = `board: ${ph} cycle${ph === 1 ? "" : "s"} so far`;
+  $("plSrc").textContent = source === "board" ? "live from the board" : "simulation";
+  $("plSrc").className = "src-badge " + source;
+  setCycle(at);
+}
+
+function renderListing() {
+  const rows = P.listing.map(r => `
+    <tr data-pc="${r.pc}">
+      <td class="addr">${r.pc.toString(16).toUpperCase().padStart(4, "0")}</td>
+      <td class="marks"></td>
+      <td class="code">${esc(r.code.replace(/\s+/g, " ").trim())}</td>
+      <td class="note">${esc(r.note)}</td>
+    </tr>`).join("");
+  $("listing").innerHTML = `<table>${rows}</table>`;
+}
+
+function renderDiagram() {
+  const ph = plEnd();
+  let head = `<thead><tr><th class="rowlab">instruction</th>`;
+  for (let c = 1; c <= ph; c++) head += `<th data-c="${c}">${c}</th>`;
+  head += `</tr></thead>`;
+  let body = "<tbody>";
+  P.inst.forEach((inst, k) => {
+    const cells = new Map(inst.cells);
+    const killed = inst.killed;
+    body += `<tr data-k="${k}" class="${killed ? "killed" : ""}"><td class="rowlab"><span class="a">${inst.pc.toString(16).toUpperCase().padStart(4, "0")}</span>${esc(insText(inst.pc))}</td>`;
+    for (let c = 1; c <= ph; c++) {
+      const st = cells.get(c);
+      if (st) body += `<td class="s ${st}${killed ? " dead" : ""}" data-c="${c}">${killed && c === killed ? "✕" : st}</td>`;
+      else body += `<td data-c="${c}"></td>`;
+    }
+    body += `</tr>`;
+  });
+  body += "</tbody>";
+  $("diagramWrap").innerHTML = `<table class="diagram">${head}${body}</table>`;
+  $("diagramWrap").querySelectorAll("[data-c]").forEach(el =>
+    el.addEventListener("click", () => { stop(); setCycle(+el.dataset.c); }));
+}
+
+function effectList(e, halted) {
+  const out = [];
+  if (!e) return out;
+  if (e.w) out.push(`<li><span class="k w">write</span><span>${regName(e.w[0])} ← ${valText(e.w[1])}</span></li>`);
+  if (e.m) {
+    if (e.m[2]) out.push(`<li><span class="k m">uart</span><span>sends '${esc(String.fromCharCode(e.m[1] & 0xFF))}'</span></li>`);
+    else out.push(`<li><span class="k m">store</span><span>mem[${e.m[0] >>> 2}] <span class="muted mono">(${hexShort(e.m[0])})</span> ← ${valText(e.m[1])}</span></li>`);
+  }
+  if (e.t !== undefined && !halted) out.push(`<li><span class="k b">jump</span><span>next instruction comes from <span class="mono">${hexShort(e.t)}</span>${label(e.t) ? ` (<span class="mono">${esc(label(e.t))}</span>)` : ""}</span></li>`);
+  if (e.nt) out.push(`<li><span class="k b">branch</span><span>condition false: not taken, carries on to the next instruction</span></li>`);
+  return out;
+}
+
+function stageBox(kind, what, pc, killed, word) {
+  if (pc === null || pc === undefined)
+    return `<div class="stage ${kind} bubble"><div class="lab">${kind} <span class="what">${what}</span></div><div class="ins">bubble (empty)</div><div class="pc">&nbsp;</div></div>`;
+  return `<div class="stage ${kind}${killed ? " killed" : ""}"><div class="lab">${kind} <span class="what">${what}</span>${killed ? '<span class="badge">discarded</span>' : ""}</div>
+    <div class="ins" title="${esc(insText(pc))}">${esc(insText(pc))}</div><div class="pc">pc ${hexShort(pc)}${word !== undefined ? ` · fetched <span title="machine code read from instruction memory">${hex(word).slice(2)}</span>` : ""}</div></div>`;
+}
+
+function renderSC() {
+  const [sh] = P.halts;
+  const e = P.sc[cycle - 1];
+  if (!e) {
+    $("scCard").innerHTML = `<div class="status"><b>Finished.</b> Reached the halt loop at cycle ${sh}${plDone() ? `, ${plEnd() - sh} cycles before the pipeline` : ""}.</div>
+      <div class="stage halt"><div class="lab">halted</div><div class="ins">${esc(insText(P.sc[sh - 1].pc))}</div><div class="pc">jumps to itself forever</div></div>`;
+    return;
+  }
+  const halted = cycle === sh;
+  const fx = effectList(e, halted);
+  if (halted) fx.push(`<li><span class="k h">halt</span><span>this jump targets itself: the program is done</span></li>`);
+  if (!fx.length) fx.push(`<li><span class="k">no change</span><span class="muted">no register or memory write</span></li>`);
+  $("scCard").innerHTML = `
+    <div class="status">Cycle <b>${cycle}</b>: the whole instruction runs in this one cycle.</div>
+    ${stageBox("SC", "fetch, decode, execute, memory, writeback", e.pc, false).replace('class="stage SC', 'class="stage SC')}
+    <ul class="effects">${fx.join("")}</ul>`;
+}
+
+function boardCheck() {
+  if (source !== "board") return "";
+  const names = ["IF pc", "fetched word", "ID pc", "EX pc", "flags", "EX rd", "rs1", "rs2", "writeback value", "ALU result", "store data", "jump target"];
+  const b = liveRaw[cycle - 1], s = P.plraw[cycle - 1];
+  let total = 0, bad = 0;
+  liveRaw.forEach((r, i) => { total++; const q = P.plraw[i]; if (!q || r.some((v, k) => (v >>> 0) !== (q[k] >>> 0))) bad++; });
+  const tally = bad === 0 ? `all ${total} board cycle${total === 1 ? "" : "s"} so far match` : `${bad} of ${total} board cycles differ`;
+  if (!s) return `<div class="explain bad"><b>Board ≠ simulation.</b> The simulation of ${esc(P.name)}.s halted at cycle ${P.plraw.length}, but the board is still running. Is it running a different program? (${tally})</div>`;
+  const diff = [];
+  b.forEach((v, k) => { if ((v >>> 0) !== (s[k] >>> 0)) diff.push(`${names[k]}: board ${hex(v)}, simulation ${hex(s[k])}`); });
+  if (!diff.length) return `<div class="explain ok"><b>Board = simulation.</b> All 12 traced signals of cycle ${cycle} are identical (${tally}).</div>`;
+  const hint = cycle === 1 && (b[1] >>> 0) !== (s[1] >>> 0) ? ` The first instruction word differs, so the board is probably running a different program than ${esc(P.name)}.s.` : "";
+  return `<div class="explain bad"><b>Board ≠ simulation at cycle ${cycle}.</b> ${diff.map(esc).join("; ")}.${hint} (${tally})</div>`;
+}
+
+function renderPL() {
+  const ph = plEnd();
+  const e = P.pl[cycle - 1];
+  if (!e) {
+    if (source === "board" && !plDone())
+      $("plCard").innerHTML = `<div class="status"><b>Not run on the board yet.</b> The board has done ${ph} cycle${ph === 1 ? "" : "s"}. Press <kbd>→</kbd> or Play to step it.</div>`;
+    else
+      $("plCard").innerHTML = `<div class="status"><b>Finished.</b> Reached the halt loop at cycle ${ph}.</div>`;
+    return;
+  }
+  const pcOf = k => (k === null || k === undefined) ? null : P.inst[k].pc;
+  const killed = e.flush ? 1 : 0;
+  const halted = cycle === ph && plDone();
+  const fx = effectList(e, halted);
+  if (halted) fx.push(`<li><span class="k h">halt</span><span>the jump in EX targets itself: the program is done</span></li>`);
+  if (e.flush && !halted) fx.push(`<li><span class="k x">flush</span><span>IF and ID are discarded; they become bubbles next cycle</span></li>`);
+  if (e.fw) fx.push(`<li><span class="k f">forward</span><span>${e.fw.map(f => `${f[0]} = ${regName(f[1])}`).join(", ")} in ID takes ${valText(e.fwv)} straight from EX</span></li>`);
+  if (!fx.length && e.ex !== null) fx.push(`<li><span class="k">no change</span><span class="muted">EX writes no register or memory this cycle</span></li>`);
+
+  let ex = "";
+  if (e.fw) {
+    const f = e.fw[0];
+    ex += `<div class="explain fw"><b>Forwarding.</b> The instruction in ID reads <span class="mono">${regName(f[1])}</span>, but the instruction in EX is
+      only now producing it: the register file still holds the old value. The forwarding unit passes EX's result
+      (${valText(e.fwv)}) straight into ID, so no cycle is lost.</div>`;
+  }
+  if (e.flush && !halted) {
+    ex += `<div class="explain flush"><b>Branch penalty.</b> The ${P.inst[e.ex] && insText(P.inst[e.ex].pc).split(" ")[0]} in EX is taken, but the CPU
+      already fetched the next two instructions. They are thrown away and fetching restarts at
+      <span class="mono">${hexShort(e.t)}</span>. These 2 lost cycles are why the pipeline needs more cycles than the single-cycle CPU.</div>`;
+  }
+  if (!e.flush && !e.fw && cycle > 1 && (e.ex === null || e.id === null)) {
+    const prev = P.pl[cycle - 2];
+    if (prev && prev.flush) ex += `<div class="explain bub"><b>Bubbles.</b> The two slots emptied by last cycle's flush now move through ID and EX, doing nothing.</div>`;
+    else if (cycle <= 2) ex += `<div class="explain bub"><b>Filling up.</b> Right after reset the pipeline is empty; it fills one stage per cycle.</div>`;
+  }
+
+  $("plCard").innerHTML = `
+    <div class="status">Cycle <b>${cycle}</b>: three instructions in flight, each one stage further along.${source === "board" ? " Read from the FPGA." : ""}</div>
+    <div class="pipe">
+      ${stageBox("IF", "fetch", pcOf(e.if), killed, P.inst[e.if].word)}
+      <div class="arrow">→</div>
+      ${stageBox("ID", "decode, read regs", pcOf(e.id), killed)}
+      <div class="arrow">→</div>
+      ${stageBox("EX", "ALU, memory, writeback", pcOf(e.ex), false)}
+    </div>
+    <ul class="effects">${fx.join("")}</ul>${boardCheck()}${ex}`;
+}
+
+function renderRegs() {
+  const used = new Set();
+  P.sc.forEach(e => e.w && used.add(e.w[0]));
+  P.pl.forEach(e => e.w && used.add(e.w[0]));
+  const c = cycle;
+  const sR = scRegs[c], pR = plRegs[c];
+  const sE = P.sc[c - 1], pE = P.pl[c - 1];
+  const cell = (v, just, cls) => `<td class="${just ? cls : ""}${v === 0 ? " zero" : ""}">${hex(v)}${v !== 0 && Math.abs(sgn(v)) < 100000 ? `<small class="dec">${sgn(v)}</small>` : ""}</td>`;
+  let rows = "";
+  [...used].sort((a, b) => a - b).forEach(r => {
+    rows += `<tr><td class="r">x${r} <small>${ABI[r]}</small></td>
+      ${cell(sR[r], sE && sE.w && sE.w[0] === r, "just-sc")}
+      ${cell(pR[r], pE && pE.w && pE.w[0] === r, "just-pl")}</tr>`;
+  });
+  $("regs").innerHTML = `<table><thead><tr><th>reg</th><th style="color:var(--sc)">single-cycle</th><th style="color:var(--ex)">pipeline</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  const done = plDone() && c >= Math.max(P.halts[0], plEnd());
+  if (done) {
+    let diff = 0;
+    for (let r = 0; r < 32; r++) if (sR[r] !== pR[r]) diff++;
+    const sm = scMem[c], pm = plMem[c];
+    const keys = new Set([...sm.keys(), ...pm.keys()]);
+    keys.forEach(k => { if (sm.get(k) !== pm.get(k)) diff++; });
+    $("match").innerHTML = diff === 0
+      ? `<div class="match">✓ Both CPUs halted with every register and memory word equal.</div>`
+      : `<div class="match" style="background:var(--flush-soft);color:var(--flush)">${diff} value(s) differ between the CPUs.</div>`;
+  } else {
+    $("match").innerHTML = `<div class="match wait">The pipeline writes each result later than the single-cycle CPU, so the columns can differ mid-run. They must match once both have halted.</div>`;
+  }
+}
+
+function renderMem() {
+  const sm = scMem[cycle], pm = plMem[cycle];
+  const keys = [...new Set([...sm.keys(), ...pm.keys()])].sort((a, b) => a - b);
+  const sE = P.sc[cycle - 1], pE = P.pl[cycle - 1];
+  let html = "";
+  if (keys.length) {
+    html += `<table><thead><tr><th>word</th><th style="color:var(--sc)">single-cycle</th><th style="color:var(--ex)">pipeline</th></tr></thead><tbody>`;
+    keys.forEach(k => {
+      const v = (m, e, cls) => {
+        const just = e && e.m && !e.m[2] && (e.m[0] >>> 0) === k;
+        return m.has(k) ? `<td class="${just ? cls : ""}">${hex(m.get(k))}</td>` : `<td class="muted">—</td>`;
+      };
+      html += `<tr><td>mem[${k >>> 2}]</td>${v(sm, sE, "just-sc")}${v(pm, pE, "just-pl")}</tr>`;
+    });
+    html += `</tbody></table>`;
+  } else html += `<div class="empty">No stores yet.</div>`;
+  if (scUart[cycle] || plUart[cycle]) html += `<div class="empty">UART: <span class="mono">${esc(scUart[cycle])}</span></div>`;
+  $("mem").innerHTML = html;
+}
+
+function markListing() {
+  const marks = {};
+  const add = (pc, k) => { if (pc === null || pc === undefined) return; (marks[pc] = marks[pc] || []).push(k); };
+  const s = P.sc[cycle - 1], p = P.pl[cycle - 1];
+  if (s) add(s.pc, "SC");
+  if (p) {
+    if (p.if !== null) add(P.inst[p.if].pc, "IF");
+    if (p.id !== null) add(P.inst[p.id].pc, "ID");
+    if (p.ex !== null) add(P.inst[p.ex].pc, "EX");
+  }
+  let focus = null;
+  $("listing").querySelectorAll("tr").forEach(tr => {
+    const pc = +tr.dataset.pc;
+    const m = marks[pc] || [];
+    tr.querySelector(".marks").innerHTML = m.map(k => `<span class="pill ${k}">${k}</span>`).join("");
+    tr.classList.toggle("at-ex", m.includes("EX"));
+    tr.classList.toggle("at-sc", m.includes("SC"));
+    if (!focus && (m.includes("EX") || m.includes("SC"))) focus = tr;
+  });
+  if (focus) keepVisible($("listing"), focus);
+}
+
+function keepVisible(box, el) {
+  const top = el.offsetTop, h = el.offsetHeight;
+  if (top < box.scrollTop + 30 || top + h > box.scrollTop + box.clientHeight - 30)
+    box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+}
+
+function markDiagram() {
+  const wrap = $("diagramWrap");
+  wrap.querySelectorAll(".cur").forEach(el => el.classList.remove("cur"));
+  wrap.querySelectorAll("tr.ex-now").forEach(el => el.classList.remove("ex-now"));
+  wrap.querySelectorAll(`[data-c="${cycle}"]`).forEach(el => el.classList.add("cur"));
+  const p = P.pl[cycle - 1];
+  const k = p ? (p.ex !== null ? p.ex : p.if) : P.inst.length - 1;
+  const row = wrap.querySelector(`tr[data-k="${k}"]`);
+  if (row) {
+    if (p && p.ex !== null) row.classList.add("ex-now");
+    const top = row.offsetTop;
+    if (top < wrap.scrollTop + 40 || top > wrap.scrollTop + wrap.clientHeight - 40) wrap.scrollTop = Math.max(0, top - wrap.clientHeight / 2);
+  }
+  const th = wrap.querySelector(`thead th[data-c="${cycle}"]`);
+  if (th) {
+    const left = th.offsetLeft, lab = 260;
+    if (left < wrap.scrollLeft + lab + 30 || left > wrap.scrollLeft + wrap.clientWidth - 60)
+      wrap.scrollLeft = Math.max(0, left - lab - (wrap.clientWidth - lab) / 2);
+  }
+}
+
+function setCycle(c) {
+  cycle = Math.min(Math.max(1, c), maxCycle);
+  $("slider").value = cycle;
+  $("cycleRead").innerHTML = `Cycle ${cycle} <small>of ${maxCycle}</small>`;
+  const pos = (100 * (cycle - 0.5) / maxCycle) + "%";
+  $("scNow").style.left = pos;
+  $("plNow").style.left = pos;
+  $("scFill").style.width = (100 * Math.min(cycle, P.halts[0]) / maxCycle) + "%";
+  $("plFill").style.width = (100 * Math.min(cycle, plEnd()) / maxCycle) + "%";
+  renderSC(); renderPL(); renderRegs(); renderMem(); markListing(); markDiagram();
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function canStepBoard() { return source === "board" && serial.writer && !plDone(); }
+
+async function next() {
+  if (canStepBoard() && cycle >= plEnd()) {
+    const ok = await boardStep();
+    if (!ok) return false;
+    setCycle(plEnd());
+    return true;
+  }
+  if (cycle >= maxCycle) return false;
+  setCycle(cycle + 1);
+  return true;
+}
+
+async function play() {
+  if (timer) return stop();
+  if (cycle >= maxCycle && !canStepBoard()) setCycle(1);
+  const token = timer = {};
+  $("play").textContent = "❚❚ Pause";
+  while (timer === token) {
+    const moved = await next();
+    if (!moved || timer !== token) break;
+    await sleep(+$("speed").value);
+  }
+  if (timer === token) stop();
+}
+function stop() {
+  timer = null;
+  $("play").textContent = "▶ Play";
+}
+
+/* ---------------- live board over Web Serial ----------------
+   The board's debug_controller answers each command byte with a 42-byte
+   packet: 0xA5, cycle (4 bytes), the CPU's 36-byte trace bus, XOR checksum.
+   Multi-byte fields are LSB first. */
+const serial = { port: null, reader: null, writer: null, buf: [], waiter: null, text: "", busy: false };
+const PACKET = 42;
+const FIELD_BYTES = [4, 4, 4, 4, 1, 1, 1, 1, 4, 4, 4, 4];
+
+function setStatus(html, state) {
+  $("boardStatus").innerHTML = html;
+  $("liveDot").className = "dot" + (state ? " " + state : "");
+}
+
+function updateButtons() {
+  const on = !!serial.writer;
+  $("connect").disabled = on;
+  $("connect").style.display = on ? "none" : "";
+  ["bReset", "bHalt", "bFree", "bDisc"].forEach(id => $(id).disabled = !on || serial.busy);
+  $("bHalt").disabled = !on || serial.busy || plDoneBoard();
+  $("srcBoard").disabled = liveRaw.length === 0;
+  $("srcSim").classList.toggle("on", source === "sim");
+  $("srcBoard").classList.toggle("on", source === "board");
+}
+function plDoneBoard() { return liveRaw.length > 0 && isHalt(liveRaw[liveRaw.length - 1]); }
+
+function parsePacket(bytes) {
+  let x = 0;
+  for (let k = 1; k <= 40; k++) x ^= bytes[k];
+  if (x !== bytes[41]) return null;
+  const word = (o, n) => { let v = 0; for (let k = n - 1; k >= 0; k--) v = (v * 256) + bytes[o + k]; return v >>> 0; };
+  const cyc = word(1, 4);
+  const raw = [];
+  let o = 5;
+  FIELD_BYTES.forEach(n => { raw.push(word(o, n)); o += n; });
+  return { cycle: cyc, raw };
+}
+
+function feed(chunk) {
+  for (const b of chunk) serial.buf.push(b);
+  while (serial.buf.length) {
+    if (serial.buf[0] !== 0xA5) {
+      const ch = serial.buf.shift();
+      if (ch === 10 || ch === 13 || (ch >= 32 && ch < 127)) {
+        serial.text = (serial.text + String.fromCharCode(ch)).slice(-60);
+        const shown = serial.text.replace(/[\r\n]+/g, " ⏎ ").trim();
+        if (!serial.busy) setStatus(`Connected. Board is running freely and printing: <span class="uart-text">${esc(shown)}</span>`, "ok");
+      }
+      continue;
+    }
+    if (serial.buf.length < PACKET) break;
+    const pkt = parsePacket(serial.buf.slice(0, PACKET));
+    if (!pkt) { serial.buf.shift(); continue; }
+    serial.buf.splice(0, PACKET);
+    if (serial.waiter) { const w = serial.waiter; serial.waiter = null; w(pkt); }
+  }
+}
+
+async function readLoop() {
+  while (serial.port && serial.port.readable) {
+    serial.reader = serial.port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await serial.reader.read();
+        if (done) break;
+        if (value) feed(value);
+      }
+    } catch (err) {
+      setStatus("Read error: " + esc(err.message), "");
+    } finally {
+      serial.reader.releaseLock();
+      serial.reader = null;
+    }
+    if (!serial.writer) break;
+  }
+}
+
+function waitPacket(ms) {
+  return new Promise(resolve => {
+    const t = setTimeout(() => { serial.waiter = null; resolve(null); }, ms);
+    serial.waiter = pkt => { clearTimeout(t); resolve(pkt); };
+  });
+}
+
+async function command(ch, ms = 800) {
+  const wait = waitPacket(ms);
+  await serial.writer.write(new Uint8Array([ch.charCodeAt(0)]));
+  return wait;
+}
+
+async function boardReset() {
+  if (!serial.writer || serial.busy) return;
+  stop();
+  serial.busy = true; updateButtons();
+  setStatus("Resetting the CPU on the board…", "live");
+  serial.buf = [];
+  const pkt = await command("R", 1500);
+  serial.busy = false;
+  if (!pkt || pkt.cycle !== 1) {
+    setStatus("No answer to Reset. Is the debug bitstream loaded, and is another program (like a serial monitor) using the port?", "");
+    updateButtons();
+    return;
+  }
+  liveRaw = [pkt.raw];
+  source = "board";
+  setStatus("Live: the CPU on the board is frozen at cycle 1. Press <kbd>→</kbd> to step it one clock cycle, or Play.", "live");
+  updateButtons();
+  refresh(1);
+}
+
+async function boardStep() {
+  if (!serial.writer || serial.busy) return false;
+  serial.busy = true;
+  const want = liveRaw.length + 1;
+  let pkt = await command("S");
+  for (let tries = 0; tries < 3 && (!pkt || pkt.cycle !== want); tries++) {
+    if (!pkt) pkt = await command("P");
+    else if (pkt.cycle === want - 1) pkt = await command("S");
+    else break;
+  }
+  serial.busy = false;
+  if (!pkt || pkt.cycle !== want) {
+    setStatus(`Lost contact with the board at cycle ${want}. Press Reset board to start again.`, "");
+    stop();
+    updateButtons();
+    return false;
+  }
+  liveRaw.push(pkt.raw);
+  ({ pl: P.pl, inst: P.inst } = derive(liveRaw));
+  const done = isHalt(pkt.raw);
+  setStatus(done ? `Live: the board reached the halt loop at cycle ${want}.` : `Live: board at cycle ${want}.`, "live");
+  const keep = cycle;
+  refresh(keep);
+  updateButtons();
+  return true;
+}
+
+async function runToHalt() {
+  stop();
+  const token = timer = {};
+  $("play").textContent = "❚❚ Pause";
+  while (timer === token && canStepBoard() && liveRaw.length < 2000) {
+    if (!(await boardStep())) break;
+    setCycle(plEnd());
+    await sleep(0);
+  }
+  if (timer === token) stop();
+}
+
+async function connect() {
+  if (!("serial" in navigator)) {
+    setStatus("This browser has no Web Serial. Open the page in Chrome or Edge. If it still says this, serve it from localhost: <span class=\"uart-text\">py -m http.server 8000</span> then open http://localhost:8000/docs/program_viewer.html", "");
+    return;
+  }
+  try {
+    serial.port = await navigator.serial.requestPort();
+    await serial.port.open({ baudRate: 115200 });
+    serial.writer = serial.port.writable.getWriter();
+    serial.buf = [];
+    serial.text = "";
+    readLoop();
+    setStatus("Connected.", "ok");
+    updateButtons();
+    await boardReset();
+  } catch (err) {
+    setStatus("Could not open the port: " + esc(err.message), "");
+    await disconnect(true);
+  }
+}
+
+async function disconnect(quiet) {
+  stop();
+  const w = serial.writer, r = serial.reader, p = serial.port;
+  serial.writer = null;
+  try { if (w) { await w.write(new Uint8Array([71])); w.releaseLock(); } } catch (e) {}
+  try { if (r) await r.cancel(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  serial.port = null;
+  serial.busy = false;
+  if (!quiet) setStatus("Disconnected. The board was told to run freely again. Recorded board cycles stay available.", "");
+  updateButtons();
+}
+
+DATA.forEach((p, i) => $("prog").insertAdjacentHTML("beforeend",
+  `<option value="${i}">${p.name}.s — ${p.halts[0]} vs ${p.halts[1]} cycles</option>`));
+$("prog").addEventListener("change", e => loadProgram(+e.target.value));
+$("first").onclick = () => { stop(); setCycle(1); };
+$("prev").onclick = () => { stop(); setCycle(cycle - 1); };
+$("next").onclick = () => { stop(); next(); };
+$("last").onclick = () => { stop(); setCycle(maxCycle); };
+$("play").onclick = play;
+$("speed").onchange = () => { if (timer) { stop(); play(); } };
+$("slider").oninput = e => { stop(); setCycle(+e.target.value); };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") { stop(); next(); }
+  else if (e.key === "ArrowLeft") { stop(); setCycle(cycle - 1); }
+  else if (e.key === " ") { e.preventDefault(); play(); }
+  else if (e.key === "Home") { stop(); setCycle(1); }
+  else if (e.key === "End") { stop(); setCycle(maxCycle); }
+  else return;
+});
+$("connect").onclick = connect;
+$("bReset").onclick = boardReset;
+$("bHalt").onclick = runToHalt;
+$("bDisc").onclick = () => disconnect(false);
+$("bFree").onclick = async () => {
+  if (!serial.writer || serial.busy) return;
+  stop();
+  await serial.writer.write(new Uint8Array([71]));
+  serial.text = "";
+  setStatus("The board is running freely again (any UART output appears here). Press Reset board to step it again.", "ok");
+};
+$("srcSim").onclick = () => { stop(); source = "sim"; updateButtons(); refresh(Math.min(cycle, P.plraw.length)); };
+$("srcBoard").onclick = () => { if (!liveRaw.length) return; stop(); source = "board"; updateButtons(); refresh(Math.min(cycle, liveRaw.length)); };
+if (!("serial" in navigator)) $("connect").title = "Needs Chrome or Edge (Web Serial)";
+loadProgram(0);
+updateButtons();
+</script>
+</body>
+</html>

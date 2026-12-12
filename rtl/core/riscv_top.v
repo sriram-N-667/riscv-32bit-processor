@@ -25,7 +25,7 @@ instruction_memory #(.INIT_FILE(INIT_FILE)) u_imem (.addr(pc),.instruction(instr
 instruction_decoder u_dec(.instruction(instruction),.opcode(opcode),.rd(rd),.funct3(funct3),.rs1(rs1),.rs2(rs2),.funct7(funct7));
 control_unit u_ctrl(.opcode(opcode),.funct3(funct3),.funct7(funct7),.reg_write(reg_write),.alu_src(alu_src),.alu_control(alu_control),
                     .mem_read(mem_read),.mem_write(mem_write),.result_src(result_src),.branch(branch),.jump(jump),.jalr(jalr),.alu_a_src(alu_a_src));
-register_file u_rf(.clk(clk),.reg_write(reg_write),.rd(rd),.rs1(rs1),.rs2(rs2),.write_data(wb_data),.read_data1(read_data1),
+register_file u_rf(.clk(clk),.clear(1'b0),.reg_write(reg_write),.rd(rd),.rs1(rs1),.rs2(rs2),.write_data(wb_data),.read_data1(read_data1),
                    .read_data2(read_data2));
 immediate_generator u_imm(.instruction(instruction),.imm(imm));
 assign alu_b = alu_src ? imm : read_data2;
